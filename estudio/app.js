@@ -1,14 +1,16 @@
 const $ = id => document.getElementById(id);
 const api = 'https://www.googleapis.com/drive/v3/files', folderType = 'application/vnd.google-apps.folder', root = {id:'root',name:'Meu Drive'};
 const CLIENT = '284735647572-fjbiid4k7abis5nlieg9nv8jq0jus6rf.apps.googleusercontent.com', DONE = ['Pronto no Drive','Falhou','Cancelado'];
-let token = '', queue = '', trail = [root], selected, previewUrl, session = 0, busy = false, tc, pend, toastTimer;
+let token = '', queue = '', trail = [root], selected, previewUrl, session = 0, busy = false, tc, pend, toastTimer, studioEmail = '';
+const embedded = new URLSearchParams(location.search).get('embedded') === '1';if(embedded)document.body.classList.add('embedded');
 const cache = new Map(), imgs = new Map();
 const img = id => (imgs.has(id) || imgs.set(id, req(api+'/'+id+'?alt=media').then(r => r.blob()).then(URL.createObjectURL)), imgs.get(id));
 const fmt = v => Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2, '0');
 const say = m => { $('message').textContent = m; const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4000); };
-const tab = n => { document.querySelector('main').dataset.tab = n; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === n)); };
+const tab = n => { document.querySelector('main').dataset.tab = n; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === n)); if(studioEmail)try{localStorage.setItem('samuka-studio-tab-'+studioEmail,n)}catch{} };
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
-function action(id, fn) { $(id).onclick = async () => { $(id).disabled = true; try { await fn(); } catch (e) { say(e.message); } finally { $(id).disabled = false; } }; }
+let studioPending = 0;function studioWork(delta){studioPending=Math.max(0,studioPending+delta);if(embedded&&studioEmail)parent.postMessage({type:'samuka-studio-busy',email:studioEmail,busy:studioPending>0},location.origin)}
+function action(id, fn) { $(id).onclick = async () => { $(id).disabled = true;studioWork(1); try { await fn(); } catch (e) { say(e.message); } finally { studioWork(-1);$(id).disabled = false; } }; }
 const grant = prompt => new Promise((resolve, reject) => {
   if (!window.google?.accounts) return reject(Error('O login do Google ainda está carregando. Tente novamente.'));
   pend = {resolve, reject};
@@ -18,7 +20,7 @@ const grant = prompt => new Promise((resolve, reject) => {
 async function req(url, options = {}, retry = true) {
   if (!token) throw Error('Conecte sua conta Google.');
   const res = await fetch(url, {...options, headers:{...options.headers, Authorization:'Bearer '+token}});
-  if (res.status === 401 && retry) {
+  if (res.status === 401 && retry && !embedded) {
     try { const r = await grant(''); if (!r.access_token) throw 0; token = r.access_token; } catch { throw Error('Sessão expirada. Toque em Conectar Google.'); }
     return req(url, options, false);
   }
@@ -34,15 +36,33 @@ async function list(q, fields = 'nextPageToken,files(id,name,modifiedTime,create
   return files;
 }
 const trash = id => req(api+'/'+id, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({trashed:true})});
-async function connect() {
-  const result = await grant();
-  if (!result.access_token) throw Error('O Google não autorizou o acesso.');
-  session++; token = result.access_token; queue = ''; trail = [root]; selected = null; cache.clear();
+async function enterStudioToken(nextToken, email='') {
+  session++; token = nextToken; studioEmail=email; queue = ''; trail = [root]; selected = null; cache.clear();
   $('jobs').replaceChildren(); $('video').removeAttribute('src'); $('video').load(); if (previewUrl) URL.revokeObjectURL(previewUrl);
   const existing = await list("'root' in parents and mimeType = '"+folderType+"' and appProperties has { key='samukaQueue' and value='v1' }");
   queue = existing[0]?.id || (await (await req(api, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name:'Samuka - Fila do Estúdio', mimeType:folderType, parents:['root'], appProperties:{samukaQueue:'v1'}})})).json()).id;
-  $('pair').value = queue; $('connect').textContent = 'Reconectar'; await folders(); await refresh(); say('Drive conectado. Escolha a pasta que receberá os vídeos.');
+  $('pair').value = queue; $('connect').textContent = 'Reconectar'; await folders(); await refresh(); say('Estúdio conectado à conta '+(studioEmail||'Google')+'.');
+  if(studioEmail){try{const last=localStorage.getItem('samuka-studio-tab-'+studioEmail);if(['import','queue','editor','content'].includes(last))tab(last)}catch{}}
 }
+async function connect() {
+  const result = await grant();
+  if (!result.access_token) throw Error('O Google não autorizou o acesso.');
+  await enterStudioToken(result.access_token);
+}
+async function restoreHubStudio() {
+  if(!embedded)return;
+  try {
+    const shared=JSON.parse(sessionStorage.getItem('samuka-v11-session')||'null');
+    const identity=JSON.parse(sessionStorage.getItem('samuka-hub-identity-v1')||'null');
+    if(!shared?.token||!identity?.email||shared.expiry<=Date.now()||identity.expiry<=Date.now())throw Error('Sessão expirada. Volte ao Início e conecte sua conta.');
+    const response=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,permissionId)',{headers:{Authorization:'Bearer '+shared.token},cache:'no-store'});
+    if(!response.ok)throw Error('Sessão expirada. Volte ao Início e conecte sua conta.');
+    const user=(await response.json()).user||{};
+    if(user.emailAddress?.toLowerCase()!==identity.email.toLowerCase()||(identity.permissionId&&user.permissionId!==identity.permissionId))throw Error('A conta do Estúdio não corresponde à conta do Início.');
+    await enterStudioToken(shared.token,identity.email);
+  } catch(error) { token='';queue='';say(error.message) }
+}
+void restoreHubStudio();
 async function folders() {
   const items = (await list("'"+trail.at(-1).id+"' in parents and mimeType = '"+folderType+"'")).filter(f => f.id !== queue).sort((a, b) => a.name.localeCompare(b.name));
   $('crumbs').replaceChildren(...trail.map((f, i) => { const b = document.createElement('button'); b.textContent = f.name; b.onclick = async () => { const old = trail; trail = trail.slice(0, i+1); try { await folders(); } catch (e) { trail = old; say(e.message); } }; return b; }));
@@ -73,7 +93,7 @@ action('send', async () => {
   for (let i = 0; i < ids.length; i++) { await submit({type:'download', video:ids[i], dest, q, ...(ss !== null && {ss, to})}, ids[i]); $('links').value = lines.slice(i+1).join('\n'); }
   say('Adicionado à fila.'); tab('queue'); await refresh();
 });
-function button(text, fn) { const b = document.createElement('button'); b.textContent = text; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { say(e.message); } finally { b.disabled = false; } }; return b; }
+function button(text, fn) { const b = document.createElement('button'); b.textContent = text; b.onclick = async () => { b.disabled = true;studioWork(1); try { await fn(); } catch (e) { say(e.message); } finally { studioWork(-1);b.disabled = false; } }; return b; }
 async function preview(s) {
   const current = session; say('Carregando o vídeo original…');
   const blob = await (await req(api+'/'+encodeURIComponent(s.file)+'?alt=media')).blob();
@@ -184,7 +204,7 @@ async function refresh() {
     }
     try { for(const x of await studioRows()){rows.push(x.r);if(!DONE.includes(x.state))active++;if(x.state==='Pronto no Drive')ready++;} } catch(e){const warning=document.createElement('p');warning.textContent='Fila YouTube Studio: '+e.message;rows.push(warning);}
     $('summary').textContent = rows.length ? active+' em andamento · '+ready+' prontos' : ''; $('badge').textContent = active; $('badge').hidden = !active;
-    if (current === session) $('jobs').replaceChildren(...(rows.length ? rows : ['Nenhum pedido ainda.']));
+    if (current === session) { $('jobs').replaceChildren(...(rows.length ? rows : ['Nenhum pedido ainda.'])); if(embedded&&studioEmail)parent.postMessage({type:'samuka-studio-status',email:studioEmail,active,ready},location.origin); }
   } finally { busy = false; }
 }
 action('connect', connect); action('refresh', refresh);
@@ -242,3 +262,5 @@ setInterval(() => { if (!document.hidden) refresh().catch(e => say(e.message)); 
 let contentRecords=[];let contentVersion=0;function renderContent(){const box=$('contentItems');const q=$('contentSearch').value.toLocaleLowerCase('pt-BR');box.replaceChildren();for(const d of contentRecords){for(const c of d.cuts||[]){if(![d.title,d.channel,c.title,c.hook,c.caption].join(' ').toLocaleLowerCase('pt-BR').includes(q))continue;const card=document.createElement('article');card.className='content-card';const heading=document.createElement('h3');heading.textContent=c.title||'Corte';card.append(heading);const meta=document.createElement('p');meta.textContent=[d.channel,d.title,Number.isFinite(c.score)?'Nota '+c.score+'/100':'',c.start+'s – '+c.end+'s'].filter(Boolean).join(' · ');card.append(meta);for(const [label,value] of [['Título',c.title],['Hook',c.hook],['Legenda',c.caption]]){if(!value)continue;const p=document.createElement('p');p.textContent=label+': '+value;card.append(p,button('Copiar '+label.toLowerCase(),async()=>{await navigator.clipboard.writeText(value);say(label+' copiado.')}));}if(!c.hook&&!c.caption){const p=document.createElement('p');p.textContent='Análise anterior ao Smart Content.';card.append(p)}box.append(card)}}if(!box.children.length)box.textContent='Nenhum conteúdo encontrado.';}
 async function loadContent(){const version=++contentVersion,account=session;contentRecords=[];$('contentItems').textContent='Carregando conteúdos…';try{const dir=await studioQueue(),records=[];if(dir){const files=await list("'"+dir+"' in parents"),archived=await studioArchived(files);for(const f of files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name)&&!archived.has(f.name.slice(0,-5))).sort((a,b)=>String(b.createdTime).localeCompare(String(a.createdTime)))){const d=await(await req(api+'/'+f.id+'?alt=media')).json();if(Array.isArray(d.cuts))records.push(d)}}if(version!==contentVersion||account!==session)return;contentRecords=records;renderContent()}catch(e){if(version===contentVersion&&account===session)$('contentItems').textContent=e.message;}}
 $('contentSearch').oninput=renderContent;action('contentRefresh',loadContent);document.querySelector('#tabs [data-tab=content]').addEventListener('click',loadContent);$('connect').addEventListener('click',()=>{contentVersion++;contentRecords=[];$('contentItems').textContent='Conecte e atualize os conteúdos.'});
+
+window.addEventListener('message',e=>{if(!embedded||e.origin!==location.origin||e.source!==parent||e.data?.type!=='samuka-search-content'||!token)return;tab('content');$('contentSearch').value=String(e.data.query||'').slice(0,200);void loadContent()});
