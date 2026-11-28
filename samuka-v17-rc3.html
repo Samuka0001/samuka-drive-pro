@@ -52,7 +52,12 @@ header{margin-bottom:7px!important;padding:0!important;min-height:50px}
 button.primary{background:#ededed;color:#161616;box-shadow:none;border-color:#ededed}.theme-light button.primary{background:#202020;color:#fff;border-color:#202020}
 .bar>div{background:#e5e5e5;animation:none}.storage-row{color:var(--muted)}.item:hover{box-shadow:none}.foot{background:#202020ee;border:1px solid #484848;border-radius:22px}.foot button.on{background:#eee;color:#121212}.theme-light .foot{background:#eee}.theme-light .item{background:#fff}
 @media(max-width:390px){.brand14 h1{font-size:16px!important}.scope button{font-size:11px}.essentials16 button{padding:7px 8px}.driveListHeader17 #count{font-size:11px}}
-</style></head><body><main><header><div class="brand14"><img alt="" src="samuka-mono-192.png"/><div><div class="eyebrow">SAMUKA · DRIVE</div><h1>Samuka Drive Pro</h1></div></div><div class="headerActions16"><button aria-label="Notificações" id="bell13" title="Notificações">Avisos</button><details class="menu16" id="menu16"><summary aria-label="Abrir menu da conta">⋯</summary><div class="menuPop16"><button hidden="" id="sessionSettings">⚙ Sessão</button><button hidden="" id="switch14">Trocar conta</button><button hidden="" id="logout">Sair</button><button id="diag16">Conexão e diagnóstico</button><button id="openDriveTools17">Ferramentas do Drive</button><button id="openAccount17">Conta e armazenamento</button></div></details></div></header><div class="connection16" id="connection16" role="status"><i aria-hidden="true"></i><span>Aguardando conexão</span></div><section class="panel" id="login"><h2>Seu workspace criativo</h2><p>Conecte sua conta para navegar, enviar, baixar e organizar arquivos do Google Drive. O acesso solicitado é completo. Exclusões e alterações de acesso exigem confirmação.</p><label><input id="remember" type="checkbox"/> Manter sessão nesta aba até o token expirar (opcional). O token ficará no armazenamento de sessão do navegador, acessível a scripts desta origem. Use apenas no seu dispositivo.</label><button class="primary" id="connect">Conectar com Google</button><button id="offlineLogin14">Arquivos no dispositivo</button></section><div aria-live="polite" class="panel status" id="status" role="status">Carregando autorização…</div><section hidden="" id="app"><section hidden="" id="homeView"></section><section hidden="" id="convertView"></section><section id="filesView">
+
+#driveGlobe17{position:fixed;left:0;right:0;bottom:0;width:100%;height:clamp(260px,48vh,520px);z-index:0;pointer-events:none;opacity:.44;contain:layout paint;transform:translateZ(0)}
+body>main{position:relative;z-index:1}#filesView,.driveListHeader17{background:transparent}
+.theme-light #driveGlobe17{opacity:.16;filter:invert(1)}
+@media(prefers-reduced-motion:reduce){#driveGlobe17{opacity:.27}}
+</style></head><body><canvas id="driveGlobe17" aria-hidden="true"></canvas><main><header><div class="brand14"><img alt="" src="samuka-mono-192.png"/><div><div class="eyebrow">SAMUKA · DRIVE</div><h1>Samuka Drive Pro</h1></div></div><div class="headerActions16"><button aria-label="Notificações" id="bell13" title="Notificações">Avisos</button><details class="menu16" id="menu16"><summary aria-label="Abrir menu da conta">⋯</summary><div class="menuPop16"><button hidden="" id="sessionSettings">⚙ Sessão</button><button hidden="" id="switch14">Trocar conta</button><button hidden="" id="logout">Sair</button><button id="diag16">Conexão e diagnóstico</button><button id="openDriveTools17">Ferramentas do Drive</button><button id="openAccount17">Conta e armazenamento</button></div></details></div></header><div class="connection16" id="connection16" role="status"><i aria-hidden="true"></i><span>Aguardando conexão</span></div><section class="panel" id="login"><h2>Seu workspace criativo</h2><p>Conecte sua conta para navegar, enviar, baixar e organizar arquivos do Google Drive. O acesso solicitado é completo. Exclusões e alterações de acesso exigem confirmação.</p><label><input id="remember" type="checkbox"/> Manter sessão nesta aba até o token expirar (opcional). O token ficará no armazenamento de sessão do navegador, acessível a scripts desta origem. Use apenas no seu dispositivo.</label><button class="primary" id="connect">Conectar com Google</button><button id="offlineLogin14">Arquivos no dispositivo</button></section><div aria-live="polite" class="panel status" id="status" role="status">Carregando autorização…</div><section hidden="" id="app"><section hidden="" id="homeView"></section><section hidden="" id="convertView"></section><section id="filesView">
 <div class="row drivePathNav"><button id="back" aria-label="Voltar uma pasta">‹</button><button id="root">Início</button><nav aria-label="Caminho da pasta" class="grow crumb" id="crumb"></nav><button id="favFolder" aria-label="Favoritar pasta">☆</button></div>
 <div class="scope" id="scope"><button data-scope="root">Meu Drive</button><button data-scope="shared">Compartilhados</button><button data-scope="drives">Equipes</button></div>
 <div class="search16"><select id="searchScope17" aria-label="Onde pesquisar"><option value="folder">Nesta pasta</option><option value="drive">Drive inteiro</option></select><input class="grow" id="search" placeholder="Buscar nesta pasta" type="search"/><button id="searchGo17">Buscar</button></div>
@@ -454,4 +459,41 @@ connection16();
 
 </script><script>
 (function(){const status=document.getElementById("status"),button=document.getElementById("connect");let timer,attempt=0;function check(){if(window.google?.accounts?.oauth2){clearInterval(timer);ready();return true}return false}function watch(){clearInterval(timer);if(check())return;status.textContent="Carregando autenticação do Google…";let elapsed=0;timer=setInterval(()=>{if(check())return;if(++elapsed>=40){clearInterval(timer);status.textContent="O Google não respondeu. Toque em Conectar para tentar carregar novamente.";button.disabled=false}},500)}window.retryGoogleDrive=function(){if(check())return;const prior=document.getElementById("googleIdentity");if(prior)prior.remove();const script=document.createElement("script");script.id="googleIdentity";script.async=true;script.src="https://accounts.google.com/gsi/client";script.onload=check;script.onerror=()=>{clearInterval(timer);status.textContent="Falha ao carregar o Google. Verifique a conexão ou bloqueadores de conteúdo e tente novamente."};document.head.appendChild(script);watch()};const initial=document.getElementById("googleIdentity");initial.addEventListener("load",check);initial.addEventListener("error",()=>{clearInterval(timer);status.textContent="Falha ao carregar o Google. Toque em Conectar para tentar novamente."});watch()})();
+</script><script>
+(function(){
+  'use strict';
+  const canvas=document.getElementById('driveGlobe17');
+  const ctx=canvas&&canvas.getContext('2d',{alpha:true});
+  if(!ctx)return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const polygons=[
+    [[-166,60],[-152,71],[-126,72],[-107,66],[-92,70],[-76,60],[-55,53],[-64,44],[-81,27],[-96,16],[-105,22],[-117,32],[-126,42],[-150,55]],
+    [[-82,12],[-70,12],[-61,8],[-51,6],[-35,-7],[-38,-19],[-47,-28],[-55,-43],[-68,-55],[-76,-37],[-81,-12]],
+    [[-12,36],[-10,58],[5,72],[35,71],[54,62],[82,56],[112,61],[146,51],[166,61],[177,48],[147,34],[138,18],[121,5],[107,-8],[93,2],[79,11],[63,7],[51,22],[37,31],[26,39],[11,36]],
+    [[-18,37],[10,37],[34,30],[43,12],[51,11],[42,-11],[34,-34],[19,-35],[11,-24],[7,-5],[-4,5],[-17,16]],
+    [[112,-12],[130,-10],[146,-15],[154,-29],[146,-39],[117,-36],[112,-25]],
+    [[-52,59],[-45,80],[-20,82],[-38,61]]
+  ];
+  function inside(lon,lat,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>lat)!==(b[1]>lat)&&lon<(b[0]-a[0])*(lat-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit}
+  const dots=[];
+  for(let lat=-80;lat<=80;lat+=5)for(let lon=-180;lon<180;lon+=5){const rad=Math.PI/180,land=polygons.some(p=>inside(lon,lat,p));dots.push({sinLat:Math.sin(lat*rad),cosLat:Math.cos(lat*rad),lon:lon*rad,land})}
+  let w=0,h=0,yaw=.12,target=.12,active=false,last=0,painted=0,lastScroll=window.scrollY;
+  function resize(){const box=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=box.width;h=box.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+  function draw(){if(!w||!h)return;ctx.clearRect(0,0,w,h);const radius=Math.min(w*.82,h*.86),cx=w*.5,cy=h*.91,tilt=.14;
+    for(const dot of dots){const a=dot.lon-yaw,z=dot.cosLat*Math.cos(a);if(z<=0)continue;
+      const x=cx+radius*dot.cosLat*Math.sin(a),y=cy+radius*(-dot.sinLat*Math.cos(tilt)+z*Math.sin(tilt));
+      if(x<0||x>w||y<0||y>h)continue;
+      const alpha=dot.land?(.28+.42*z):(.045+.1*z),size=dot.land?(1.05+1.2*z):.65;
+      ctx.fillStyle='rgba(224,226,229,'+alpha.toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill()
+    }
+  }
+  function frame(now){if(document.hidden){active=false;return}if(now-painted>=40){const dt=Math.min(now-last||40,100);last=now;painted=now;target+=dt*.000035;yaw+=(target-yaw)*Math.min(1,dt*.003);draw()}requestAnimationFrame(frame)}
+  function start(){if(!reduced&&!active){active=true;last=0;requestAnimationFrame(frame)}}
+  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('scroll',()=>{const next=window.scrollY,delta=next-lastScroll;lastScroll=next;if(!reduced)target+=Math.max(-.16,Math.min(.16,delta*.0011))},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});
+  const crumb=document.getElementById('crumb');
+  if(crumb)new MutationObserver(()=>{if(!reduced)target+=.24}).observe(crumb,{childList:true});
+  resize();start();
+})();
 </script></body></html>
