@@ -132,12 +132,21 @@ async function studioQueue(){
   if(dirs.length>1)throw Error('Mais de uma fila YouTube Studio encontrada.');
   return dirs[0]?.id;
 }
+// Recognize the Cloud archive marker and the legacy Estúdio marker.
+async function studioArchived(files){
+  const archived=new Set(files.filter(f=>/^archived-[a-f0-9-]{36}\.json$/.test(f.name)).map(f=>f.name.slice(9,-5)));
+  for(const f of files.filter(f=>/^archive-[a-f0-9-]{36}\.json$/.test(f.name))){
+    const id=f.name.slice(8,-5),record=await(await req(api+'/'+f.id+'?alt=media')).json();
+    if(record.jobId===id&&record.archived===true)archived.add(id);
+  }
+  return archived;
+}
 async function studioRows() {
   const q=await studioQueue();if(!q)return [];
-  const files=await list("'"+q+"' in parents"),byName=new Map(files.map(f=>[f.name,f]));
+  const files=await list("'"+q+"' in parents"),byName=new Map(files.map(f=>[f.name,f])),archived=await studioArchived(files);
   const result = [];
   for (const job of files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name))) {
-    const id=job.name.slice(0,-5);if(byName.has('archived-'+id+'.json'))continue;const data=await (await req(api+'/'+job.id+'?alt=media')).json();
+    const id=job.name.slice(0,-5);if(archived.has(id))continue;const data=await (await req(api+'/'+job.id+'?alt=media')).json();
     const st=byName.get('status-'+id+'.json');
     const status=st ? await (await req(api+'/'+st.id+'?alt=media')).json() : {state:'Na fila'};
     const retry=byName.has('retry-'+id+'.json');
@@ -192,10 +201,10 @@ action('clean', async () => {
   }
   const studio=await studioQueue();
   if(studio){
-    const sf=await list("'"+studio+"' in parents"),byName=new Map(sf.map(f=>[f.name,f]));
+    const sf=await list("'"+studio+"' in parents"),byName=new Map(sf.map(f=>[f.name,f])),archived=await studioArchived(sf);
     for(const job of sf.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name))){
       const id=job.name.slice(0,-5),st=byName.get('status-'+id+'.json');
-      if(!st||byName.has('archived-'+id+'.json')||byName.has('retry-'+id+'.json'))continue;
+      if(!st||archived.has(id)||byName.has('retry-'+id+'.json'))continue;
       const state=(await(await req(api+'/'+st.id+'?alt=media')).json()).state;
       if(!DONE.includes(state))continue;
       // Archive first so a delayed Worker status update cannot make this row reappear.
@@ -231,5 +240,5 @@ action('cut', async () => {
 setInterval(() => { if (!document.hidden) refresh().catch(e => say(e.message)); }, 15000);
 
 let contentRecords=[];let contentVersion=0;function renderContent(){const box=$('contentItems');const q=$('contentSearch').value.toLocaleLowerCase('pt-BR');box.replaceChildren();for(const d of contentRecords){for(const c of d.cuts||[]){if(![d.title,d.channel,c.title,c.hook,c.caption].join(' ').toLocaleLowerCase('pt-BR').includes(q))continue;const card=document.createElement('article');card.className='content-card';const heading=document.createElement('h3');heading.textContent=c.title||'Corte';card.append(heading);const meta=document.createElement('p');meta.textContent=[d.channel,d.title,Number.isFinite(c.score)?'Nota '+c.score+'/100':'',c.start+'s – '+c.end+'s'].filter(Boolean).join(' · ');card.append(meta);for(const [label,value] of [['Título',c.title],['Hook',c.hook],['Legenda',c.caption]]){if(!value)continue;const p=document.createElement('p');p.textContent=label+': '+value;card.append(p,button('Copiar '+label.toLowerCase(),async()=>{await navigator.clipboard.writeText(value);say(label+' copiado.')}));}if(!c.hook&&!c.caption){const p=document.createElement('p');p.textContent='Análise anterior ao Smart Content.';card.append(p)}box.append(card)}}if(!box.children.length)box.textContent='Nenhum conteúdo encontrado.';}
-async function loadContent(){const version=++contentVersion,account=session;contentRecords=[];$('contentItems').textContent='Carregando conteúdos…';try{const dir=await studioQueue(),records=[];if(dir){const files=await list("'"+dir+"' in parents"),names=new Set(files.map(f=>f.name));for(const f of files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name)&&!names.has('archived-'+f.name.slice(0,-5)+'.json')).sort((a,b)=>String(b.createdTime).localeCompare(String(a.createdTime)))){const d=await(await req(api+'/'+f.id+'?alt=media')).json();if(Array.isArray(d.cuts))records.push(d)}}if(version!==contentVersion||account!==session)return;contentRecords=records;renderContent()}catch(e){if(version===contentVersion&&account===session)$('contentItems').textContent=e.message;}}
+async function loadContent(){const version=++contentVersion,account=session;contentRecords=[];$('contentItems').textContent='Carregando conteúdos…';try{const dir=await studioQueue(),records=[];if(dir){const files=await list("'"+dir+"' in parents"),archived=await studioArchived(files);for(const f of files.filter(f=>/^[a-f0-9-]{36}\.json$/.test(f.name)&&!archived.has(f.name.slice(0,-5))).sort((a,b)=>String(b.createdTime).localeCompare(String(a.createdTime)))){const d=await(await req(api+'/'+f.id+'?alt=media')).json();if(Array.isArray(d.cuts))records.push(d)}}if(version!==contentVersion||account!==session)return;contentRecords=records;renderContent()}catch(e){if(version===contentVersion&&account===session)$('contentItems').textContent=e.message;}}
 $('contentSearch').oninput=renderContent;action('contentRefresh',loadContent);document.querySelector('#tabs [data-tab=content]').addEventListener('click',loadContent);$('connect').addEventListener('click',()=>{contentVersion++;contentRecords=[];$('contentItems').textContent='Conecte e atualize os conteúdos.'});
