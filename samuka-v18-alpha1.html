@@ -684,4 +684,15 @@ const updateCount=()=>{const next=count.textContent.replace(/^(\\d+) visíveis �
 let timer; $('search').addEventListener('input',()=>{clearTimeout(timer);if($('searchScope17').value==='drive'&&$('search').value.trim())timer=setTimeout(()=>{$('searchGo17').click()},500)});$('searchScope17').addEventListener('change',()=>{clearTimeout(timer);if($('search').value.trim())$('searchGo17').click()});
 const prev=load;load=function(){clearTimeout(timer);if(!$('search').value.trim()){searchBox.hidden=true;toggle.setAttribute('aria-expanded','false')}return prev()};
 })();
+</script><script>
+(()=>{
+const extras=document.querySelector('.driveExtras17'),account=document.querySelector('.driveAccount17');extras.style.display='none';account.style.display='none';
+$('openAccount17').onclick=()=>{$('menu16').open=false;storage12()};
+$('openDriveTools17').style.display='none';
+const dock=$('dock18'),more=btn('','');more.onclick=()=>{$('moreTools').click()};more.setAttribute('aria-label','Ferramentas avançadas');more.title='Ferramentas avançadas';more.classList.add('extra18');more.append(el('span','⋯'),el('span','Avançadas','label18'));dock.append(more);
+$('moreTools').onclick=()=>{const b=modal('Ferramentas avançadas'),d=el('div',null,'tools12');for(const [n,fn] of [['Peso / ranking da pasta',()=>{$('rank').click()}],['Pastas vazias',empty13],['Comparar pastas',compare13],['Arquivos antigos',forgotten13],['Dashboard de clientes',clients13],['Lixeira',trashView12],['Compartilhados ocultos',hiddenView12],['Públicos',public17],['Aparência e organização',appearance13]])d.append(btn(n,()=>{$('modal').close();fn()}));b.append(d)};
+const prior=paintHome14;paintHome14=function(){prior();const b=$('homeView');b.querySelector('.homeQuick17')?.remove();const cards=el('div',null,'homeGrid14');for(const [symbol,n,fn] of [['↗','Abrir link',()=>linkDialog14()],['▰','Meu Drive',()=>{path=rootPath();showView('files');load()}],['☆','Favoritos',()=>showView('favorites')],['◷','Recentes',()=>showView('history')]]){const a=btn('',fn,'tile14');a.append(el('span',symbol),el('strong',n));cards.append(a)}const hero=b.querySelector('.hero14');if(hero)hero.after(cards);else b.prepend(cards)};
+const footer=document.querySelector('main>footer.notice');if(footer){footer.style.display='none';$('menu16').querySelector('.menuPop16').append(btn('Ajuda e instalação',()=>{$('menu16').open=false;modal('Ajuda e instalação').append(el('p',footer.textContent))}))}
+if(!$('homeView').hidden)paintHome14();
+})();
 </script></body></html>
