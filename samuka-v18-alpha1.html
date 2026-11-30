@@ -613,7 +613,7 @@ connection16();
     enabled = !enabled;
     setStore(preference, enabled);
     dial.setAttribute('aria-pressed', String(enabled));
-    sync();
+    sync(true);
   });
   let enabled = getStore(preference, true);
   dial.setAttribute('aria-pressed', String(enabled));
@@ -655,7 +655,7 @@ connection16();
   }
 
   function paintConstellation(points) {
-    const count = Math.min(stars.length, points);
+    const count = Math.min(stars.length, Math.floor(points * .35));
     const spanX = width * .92, spanY = height * .54;
     ctx.beginPath();
     for (let i = 0; i < count; i++) {
@@ -772,21 +772,23 @@ connection16();
     frame = requestAnimationFrame(tick);
   }
 
-  function sync() {
+  function sync(force = false) {
     const next = layers[0].hidden ? 0 : Math.max(0, path.length - 1);
     const now = performance.now();
     const moving = canMove();
-    if (next !== level) {
+    const changed = next !== level;
+    if (changed) {
       transition = moving ? {from: level, start: now, direction: next > level ? 1 : -1} : null;
       level = next;
     }
     if (!moving) {
+      const redraw = force || changed || Boolean(transition);
       if (frame) cancelAnimationFrame(frame);
       frame = previousPaint = deadline = 0;
       transition = null;
       pointer = null;
       inertia = 0;
-      if (!document.hidden) draw(now);
+      if (redraw && !document.hidden) draw(now);
     } else if (!frame) {
       deadline = now;
       frame = requestAnimationFrame(tick);
@@ -801,7 +803,7 @@ connection16();
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    sync();
+    sync(true);
   }
 
   const passive = {passive: true};
@@ -829,9 +831,9 @@ connection16();
       if (pointer?.id === event.pointerId) pointer = null;
     }, passive);
   }
-  document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', sync);
-  const observer = new MutationObserver(sync);
+  document.addEventListener('visibilitychange', () => sync(true));
+  reduced.addEventListener('change', () => sync(true));
+  const observer = new MutationObserver(() => sync());
   for (const section of layers) observer.observe(section, {attributes: true, attributeFilter: ['hidden']});
   observer.observe($('crumb'), {childList: true});
   observer.observe(dialog, {attributes: true, attributeFilter: ['open', 'class']});
@@ -990,15 +992,26 @@ button, a.action, .tile14 {
 button:active:not(:disabled), .tile14:active, #dock18 button:active:not(:disabled) {
   transform: scale(.96);
 }
-#menu16 .menuPop16, #modal, #welcome18 {
+#modal, #welcome18 {
   opacity: 0; transform: translateY(6px) scale(.985);
   transition: opacity 190ms ease, transform 190ms ease;
 }
-#menu16[open] .menuPop16, #modal[open], #welcome18[open] {
+#modal[open], #welcome18[open] {
   opacity: 1; transform: none;
 }
 #menu16[open] .menuPop16 { animation: graphiteEnter18 190ms ease-out; }
-#menu16::details-content { transition: content-visibility 190ms allow-discrete; }
+@supports selector(::details-content) {
+  #menu16::details-content { content-visibility: visible; }
+  #menu16 .menuPop16 {
+    visibility: hidden; pointer-events: none;
+    opacity: 0; transform: translateY(5px);
+    transition: opacity 190ms ease, transform 190ms ease, visibility 0s linear 190ms;
+  }
+  #menu16[open] .menuPop16 {
+    animation: none; visibility: visible; pointer-events: auto;
+    opacity: 1; transform: none; transition-delay: 0s;
+  }
+}
 #modal, #welcome18 {
   transition: opacity 190ms ease, transform 190ms ease,
               display 190ms allow-discrete, overlay 190ms allow-discrete;
@@ -1029,7 +1042,7 @@ button:active:not(:disabled), .tile14:active, #dock18 button:active:not(:disable
   to { opacity: 1; transform: none; }
 }
 @media(prefers-reduced-motion:reduce) {
-  #menu16::details-content, #modal, #welcome18, #modal::backdrop, #welcome18::backdrop {
+  #menu16 .menuPop16, #modal, #welcome18, #modal::backdrop, #welcome18::backdrop {
     transition: none;
   }
 }
@@ -1081,6 +1094,14 @@ button:active:not(:disabled), .tile14:active, #dock18 button:active:not(:disable
     if (surface) animate(surface, [{opacity: .45}, {opacity: 1}], 220);
     return result;
   };
+
+  if (CSS.supports('selector(::details-content)')) {
+    const menu = $('menu16');
+    const popup = menu.querySelector('.menuPop16');
+    const syncMenu = () => { popup.inert = !menu.open; };
+    menu.addEventListener('toggle', syncMenu);
+    syncMenu();
+  }
 
   const favorite = $('favFolder');
   favorite.addEventListener('click', () => animate(favorite, [
