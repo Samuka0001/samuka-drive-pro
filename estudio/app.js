@@ -114,6 +114,9 @@ lightEffects.onchange = () => {
   try { localStorage.setItem('samuka-light-effects',lightEffects.checked ? 'on' : 'off'); } catch {}
 };
 applyEffects();
+function safeVideoJob(status) {
+  return /^[0-9a-f-]{36}$/.test(status.job||'') && /\.mp4$/i.test(status.name||'');
+}
 function row(job, s) {
   const r = document.createElement('div'), l = document.createElement('strong'), i = document.createElement('p'); r.className = 'job';
   l.textContent = s.name || job.appProperties?.label || 'Vídeo';
@@ -138,7 +141,20 @@ function row(job, s) {
   };
   if (pct !== null) { const bar = document.createElement('div'), f = document.createElement('b'); bar.className = 'bar'; f.style.width = pct+'%'; bar.append(f); r.append(bar); }
   if (!DONE.includes(s.state)) r.append(button('Cancelar', async () => { await submitCancel(job.name); say('Cancelamento pedido.'); }));
-  if (s.file && !s.audio) r.append(button('Abrir vídeo', () => preview(s)));
+  if (s.state === 'Pronto no Drive' && /^[A-Za-z0-9_-]{1,200}$/.test(s.file||'')) {
+    const download=document.createElement('a');
+    download.href='https://drive.google.com/uc?export=download&id='+encodeURIComponent(s.file);
+    download.target='_blank'; download.rel='noopener noreferrer';
+    download.textContent='Baixar arquivo'; download.className='jobDownload';
+    r.append(download);
+    if (!s.audio) r.append(button('Abrir vídeo', () => preview(s)));
+    if (!s.audio && safeVideoJob(s)) {
+      r.append(button('Converter este MP4 em MP3', async () => {
+        await submit({type:'audioFrom',source:s.job,dest:trail.at(-1).id},'MP3 de '+s.name);
+        say('Conversão MP3 adicionada à fila.'); await refresh();
+      }));
+    }
+  }
   if (s.state === 'Falhou') r.append(button('Tentar novamente', async () => {
     const data = await (await req(api+'/'+job.id+'?alt=media')).json(); await submit(data, l.textContent); await trash(job.id); if (job.status) await trash(job.status); await refresh();
   }));
