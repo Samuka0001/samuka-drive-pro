@@ -379,25 +379,26 @@ const previewBase16=filePreview14;filePreview14=function(f){previewBase16(f);if(
 paintConvert15=function(){const b=$('convertView');b.replaceChildren(el('h2','Samuka Convert.'),el('p','Processamento local · Preserve seus originais.','muted'),el('h2','Vídeo'));const d=el('div',null,'studioGrid14');for(const [n,sub,fn] of [['MOV → MP4','H.264 + AAC · Beta',()=>videoConvert16()],['Comprimir vídeo','MP4 compacto · Beta',()=>videoConvert16(null,'compact')]]){const a=btn('',fn,'tile14');a.append(el('span','▣','studioIcon14'),el('strong',n),el('small',sub));d.append(a)}b.append(d,el('h2','Imagem'));const x=el('div',null,'studioGrid14');for(const [n,sub,fn] of [['Converter imagem','PNG, JPG, WebP',()=>imageTool14('convert')],['Redimensionar','Dimensões personalizadas',()=>imageTool14('resize')],['Converter imagens em lote','Até 20 imagens',()=>imageTool14('batch')],['Imagem para PDF','Uma imagem por página',pdf14]]){const a=btn('',fn,'tile14');a.append(el('span','▧','studioIcon14'),el('strong',n),el('small',sub));x.append(a)}b.append(x)};
 
 // RC3: metadata-only naming for videos; never modifies the selected local File.
-function normalizePreset17(v){return v==='date'?'date':'number'}
+function normalizePreset17(v){return ['number','date','both','original','dateOnly'].includes(v)?v:'number'}
 function uploadPreset17(){return normalizePreset17(prefs12.uploadPreset17)}
 function uploadDate17(d=new Date()){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
 function videoUpload17(f){return /^video\//i.test(f.type||'')||/\.(mov|mp4|m4v|mkv|webm|avi|mpeg|mpg|3gp|3g2|mts|m2ts|wmv|flv|ts|ogv|vob|mxf|asf|rm|rmvb)$/i.test(f.name||'')}
 function extensionUpload17(f){return /\.[a-z0-9]{1,12}$/i.exec(f.name||'')?.[0]||({'video/mp4':'.mp4','video/quicktime':'.mov','video/webm':'.webm','video/x-matroska':'.mkv','video/mpeg':'.mpeg','video/x-msvideo':'.avi','video/3gpp':'.3gp','video/3gpp2':'.3g2','video/mp2t':'.ts','video/ogg':'.ogv'})[(f.type||'').toLowerCase()]||''}
 function uploadName17(t){return t.uploadName||t.f.name}
-function formatUploadName17(mode,n,date,ext){return '@samukamidias '+n+(mode==='date'?' - '+date:'')+ext}
-function nextUploadNumber17(names,mode,date){let max=0;for(const name of names){const match=/^@samu[ck]amidias (\d+)(?: - (\d{2}-\d{2}-\d{4}))?(?:\.[a-z0-9]{1,12})?$/i.exec(name);if(!match)continue;if(mode==='date'?match[2]!==date:!!match[2])continue;const n=Number(match[1]);if(!Number.isSafeInteger(n)||n>=Number.MAX_SAFE_INTEGER-1)throw Error('Numeração excede o limite seguro.');max=Math.max(max,n)}return max+1}
+function cleanUploadPrefix17(v){return String(v??'').trim().replace(/[\\/\x00-\x1f\x7f]/g,'_').slice(0,150)||'@samukamidias'}
+function formatUploadName17(mode,n,date,ext,prefix='@samukamidias'){prefix=cleanUploadPrefix17(prefix);return mode==='dateOnly'?prefix+' - '+date+(n>0?' - '+n:'')+ext:prefix+' '+n+(['date','both'].includes(mode)?' - '+date:'')+ext}
+function nextUploadNumber17(names){let max=0;for(const name of names){const stem=String(name).replace(/\.[a-z0-9]{1,12}$/i,'');const match=/^.+? (\d+)(?: - \d{2}-\d{2}-\d{4})?$/.exec(stem)||/^.+? - \d{2}-\d{2}-\d{4} - (\d+)$/.exec(stem);if(!match)continue;const n=Number(match[1]);if(!Number.isSafeInteger(n)||n>=Number.MAX_SAFE_INTEGER-1)throw Error('Numeração excede o limite seguro.');max=Math.max(max,n)}return max+1}
 async function prepareUploadName17(t){
  if(!videoUpload17(t.f)||t.session)return;
  const acct=t.uploadAccount;if(!acct||acct!==accountKey)throw Error('Conta alterada durante a preparação do nome.');
- t.uploadNaming=normalizePreset17(t.uploadNaming??uploadPreset17());t.uploadDate=t.uploadDate||uploadDate17();
+ t.uploadNaming=normalizePreset17(t.uploadNaming??uploadPreset17());t.uploadDate=t.uploadDate||uploadDate17();if(t.uploadNaming==='original')return;t.uploadPrefix=cleanUploadPrefix17(t.uploadPrefix??'@samukamidias');
  const r=await listChildren(t.parent,{driveId:t.driveId,resourceKey:t.resourceKey,fields:'id,name',maxPages:100});
  if(acct!==accountKey)throw Error('Conta alterada durante a preparação do nome.');if(r.incomplete)throw Error('Listagem parcial: não foi possível conferir a numeração. Retome para tentar novamente.');
  if(t.pause)return;
  const names=r.items.map(x=>x.name).concat(tasks.filter(x=>x!==t&&x.uploadAccount===acct&&x.parent===t.parent&&x.uploadName).map(x=>x.uploadName));
  // A previously reserved name can be reused on retry only if still free.
  if(t.uploadName&&!names.some(n=>n.toLowerCase()===t.uploadName.toLowerCase()))return;
- t.uploadName=formatUploadName17(t.uploadNaming,nextUploadNumber17(names,t.uploadNaming,t.uploadDate),t.uploadDate,extensionUpload17(t.f));
+ const ext=extensionUpload17(t.f),next=nextUploadNumber17(names);let n=t.uploadNaming==='dateOnly'?0:next;let candidate=formatUploadName17(t.uploadNaming,n,t.uploadDate,ext,t.uploadPrefix);if(t.uploadNaming==='dateOnly'&&names.some(x=>x.toLowerCase()===candidate.toLowerCase()))candidate=formatUploadName17(t.uploadNaming,next,t.uploadDate,ext,t.uploadPrefix);t.uploadName=candidate;
 }
 
 // RC2: explicit, account-bound upload destination; native picker cannot modify it.
@@ -433,27 +434,27 @@ function uploadDestination17(){
  if(!token||Date.now()>=expiry)return say('Reconecte com Google antes de enviar.');
  const acct=accountKey,b=modal('Destino do upload'),dialog=$('modal'),line=el('p','Escolha a pasta antes de selecionar os arquivos.','notice'),trailText=el('p','','notice'),navBar=el('div',null,'row'),list=el('div'),note=el('p','','muted'),picker=el('input');
  picker.type='file';picker.multiple=true;picker.hidden=true;
- const naming=el('select'),example=el('p','','muted');naming.setAttribute('aria-label','Padrão de nome dos vídeos');
- for(const [v,label] of [['number','@samukamidias 1, 2, 3…'],['date','@samukamidias 1 - data, 2 - data…']]){const o=el('option',label);o.value=v;naming.append(o)}
- naming.value=uploadPreset17();function updateNamePreview(){example.textContent='Exemplo: '+formatUploadName17(naming.value,1,uploadDate17(),'.mp4')+' · numeração por pasta; fotos e documentos mantêm o nome.';}
- naming.onchange=()=>{if(accountKey!==acct)return;naming.value=normalizePreset17(naming.value);prefs12.uploadPreset17=naming.value;save13();updateNamePreview()};updateNamePreview();
- let trail=path.map(x=>({...x})),serial=0,chosen=null,snapshot=null,picking=false;
+ const naming=el('select'),example=el('p','','muted'),prefix=el('input');prefix.type='text';prefix.maxLength=150;prefix.placeholder='Nome personalizado';prefix.setAttribute('aria-label','Nome personalizado');prefix.value=cleanUploadPrefix17(prefs12.uploadPrefix17);naming.setAttribute('aria-label','Padrão de nome dos vídeos');
+ for(const [v,label] of [['number','Nome + numeração contínua'],['dateOnly','Nome + data'],['both','Nome + numeração + data'],['original','Manter nome original']]){const o=el('option',label);o.value=v;naming.append(o)}
+ naming.value=uploadPreset17()==='date'?'both':uploadPreset17();function updateNamePreview(){example.textContent='Exemplo: '+(naming.value==='original'?'IMG_001.mp4':formatUploadName17(naming.value,naming.value==='dateOnly'?0:1,uploadDate17(),'.mp4',prefix.value))+' · numeração por pasta; fotos e documentos mantêm o nome.';prefix.disabled=picking||naming.value==='original';}
+ naming.onchange=()=>{if(accountKey!==acct)return;naming.value=normalizePreset17(naming.value);prefs12.uploadPreset17=naming.value;save13();updateNamePreview()};prefix.oninput=()=>{if(accountKey!==acct)return;prefs12.uploadPrefix17=cleanUploadPrefix17(prefix.value);save13();updateNamePreview()};
+ let trail=path.map(x=>({...x})),serial=0,chosen=null,snapshot=null,picking=false;updateNamePreview();
  const alive=()=>dialog.open&&b.contains(picker)&&accountKey===acct;
  const select=btn('Selecionar arquivos nesta pasta',()=>{
   if(!alive()||!chosen||picking)return;
-  snapshot=Object.freeze({...chosen,account:acct,label:trail.map(x=>x.name).join(' / '),naming:normalizePreset17(naming.value),date:uploadDate17()});picking=true;select.disabled=true;naming.disabled=true;
+  snapshot=Object.freeze({...chosen,account:acct,label:trail.map(x=>x.name).join(' / '),naming:normalizePreset17(naming.value),prefix:cleanUploadPrefix17(prefix.value),date:uploadDate17()});picking=true;select.disabled=true;naming.disabled=true;prefix.disabled=true;
   note.textContent='Aguardando o seletor do iPhone preparar os arquivos…';
   // Direct user gesture: do not await or perform a network call before opening the native picker.
   picker.value='';picker.click();
  },'primary');select.disabled=true;
- b.append(line,trailText,navBar,el('strong','Padrão de nome dos vídeos'),naming,example,select,note,list,picker);
- function resetPicker(){snapshot=null;picking=false;if(alive()){select.disabled=!chosen;naming.disabled=false;note.textContent='Selecione arquivos de Fotos ou Arquivos. O envio começa automaticamente após a seleção.';}}
+ b.append(line,trailText,navBar,el('strong','Nome personalizado dos vídeos'),prefix,el('strong','Padrão de nome dos vídeos'),naming,example,select,note,list,picker);
+ function resetPicker(){snapshot=null;picking=false;if(alive()){select.disabled=!chosen;naming.disabled=false;updateNamePreview();note.textContent='Selecione arquivos de Fotos ou Arquivos. O envio começa automaticamente após a seleção.';}}
  picker.addEventListener('cancel',resetPicker);
  picker.addEventListener('change',()=>{
   const ctx=snapshot,arr=Array.from(picker.files||[]);resetPicker();picker.value='';
   if(!arr.length)return;
   if(!ctx||!alive()||ctx.account!==accountKey){say('Seleção descartada: o destino ou a conta não está mais disponível.');return;}
-  for(const f of arr)tasks.push({f,parent:ctx.id,destinationName:ctx.name,destinationTrail:ctx.label,destinationLabel:ctx.label,uploadAccount:ctx.account,uploadNaming:ctx.naming,uploadDate:ctx.date,resourceKey:ctx.resourceKey,driveId:ctx.driveId,session:null,offset:0,state:'Na fila',pause:false,autoRetry:false,rate:0});
+  for(const f of arr)tasks.push({f,parent:ctx.id,destinationName:ctx.name,destinationTrail:ctx.label,destinationLabel:ctx.label,uploadAccount:ctx.account,uploadNaming:ctx.naming,uploadPrefix:ctx.prefix,uploadDate:ctx.date,resourceKey:ctx.resourceKey,driveId:ctx.driveId,session:null,offset:0,state:'Na fila',pause:false,autoRetry:false,rate:0});
   dialog.close();showView('transfers');renderTasks();say(arr.length+' arquivo(s) na fila → '+ctx.label);pump();
  });
  function goRoot(id){if(picking)return;trail=rootPath(id);void nav();}
@@ -481,7 +482,7 @@ function saveQueue17(){
  setStore(queueKey17(),[...entries,...done].map(t=>({
   name:t.f?.name||'',size:Number(t.f?.size)||0,type:t.f?.type||'',lastModified:Number(t.f?.lastModified)||0,
   parent:t.parent,destinationName:t.destinationName||'',destinationTrail:t.destinationTrail||'',destinationLabel:t.destinationLabel||'',uploadAccount:t.uploadAccount||accountKey,
-  uploadNaming:t.uploadNaming||'',uploadDate:t.uploadDate||'',uploadName:t.uploadName||'',resourceKey:t.resourceKey||'',driveId:t.driveId||'',
+  uploadNaming:t.uploadNaming||'',uploadPrefix:t.uploadPrefix||'@samukamidias',uploadDate:t.uploadDate||'',uploadName:t.uploadName||'',resourceKey:t.resourceKey||'',driveId:t.driveId||'',
   offset:Number(t.offset)||0,state:t.state,uploadedId:t.uploadedId||'',verifiedParent:!!t.verifiedParent,verificationWarning:t.verificationWarning||''
  })));
 }
@@ -489,7 +490,7 @@ function restoreQueue17(){
  const list=getStore(queueKey17(),[]);
  tasks=Array.isArray(list)?list.filter(x=>x&&x.uploadAccount===accountKey&&typeof x.name==='string'&&typeof x.parent==='string'&&Number.isSafeInteger(x.size)&&x.size>=0).map(x=>{
   const done=['Concluído','Duplicado ignorado'].includes(x.state);
-  return {f:{name:x.name,size:x.size,type:x.type||'',lastModified:x.lastModified||0},parent:x.parent,destinationName:x.destinationName||'',destinationTrail:x.destinationTrail||'',destinationLabel:x.destinationLabel||'',uploadAccount:accountKey,uploadNaming:x.uploadNaming||'',uploadDate:x.uploadDate||'',uploadName:x.uploadName||'',resourceKey:x.resourceKey||'',driveId:x.driveId||'',session:null,offset:done?x.size:Math.min(x.size,Math.max(0,Number(x.offset)||0)),state:done?x.state:'Aguardando arquivo',needsFile:!done,pause:!done,autoRetry:false,checkedDuplicate:false,recovery17:!done,rate:0,uploadedId:x.uploadedId||'',verifiedParent:!!x.verifiedParent,verificationWarning:x.verificationWarning||''}
+  return {f:{name:x.name,size:x.size,type:x.type||'',lastModified:x.lastModified||0},parent:x.parent,destinationName:x.destinationName||'',destinationTrail:x.destinationTrail||'',destinationLabel:x.destinationLabel||'',uploadAccount:accountKey,uploadNaming:x.uploadNaming||'',uploadPrefix:x.uploadPrefix||'@samukamidias',uploadDate:x.uploadDate||'',uploadName:x.uploadName||'',resourceKey:x.resourceKey||'',driveId:x.driveId||'',session:null,offset:done?x.size:Math.min(x.size,Math.max(0,Number(x.offset)||0)),state:done?x.state:'Aguardando arquivo',needsFile:!done,pause:!done,autoRetry:false,checkedDuplicate:false,recovery17:!done,rate:0,uploadedId:x.uploadedId||'',verifiedParent:!!x.verifiedParent,verificationWarning:x.verificationWarning||''}
  }):[];
 }
 function attachFiles17(files,only=null){
