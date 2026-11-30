@@ -106,7 +106,70 @@ body.spaceInside18 main>header,body.spaceInside18 #connection16,body.spaceInside
 #modalBody > button:not(.primary){margin-inline-end:8px}
 #modalBody .convertPicker18 input[type=file]{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0}
 @media(max-width:380px){#modalBody{padding:16px}}
-</style><style>#modal.mediaDialog18{width:min(96vw,720px)}#modal.mediaDialog18 #modalBody{padding:12px}#modal.mediaDialog18 .previewNote18{font-size:12px;line-height:1.4;margin:0 0 8px;color:inherit;opacity:.8}#modal.mediaDialog18 .adaptiveFrame18,#modal.mediaDialog18 video.presentation14{display:block;width:100%;height:auto;max-height:62dvh;margin:0 auto;border:0;border-radius:12px;background:#080808;object-fit:contain}#modal.mediaDialog18 .adaptiveFrame18.portrait18,#modal.mediaDialog18 video.presentation14.portrait18{width:auto;max-width:100%;height: min(62dvh,640px)}#modal.mediaDialog18 #modalTitle{font-size:clamp(16px,4.5vw,22px);overflow-wrap:anywhere}</style><style>#modal.mediaDialog18.embeddedMedia18{width:min(calc(100vw - 16px),760px);max-height:calc(100dvh - 24px);overflow:auto}#modal.mediaDialog18.embeddedMedia18 #modalBody{padding:8px 6px 12px}#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18{width:100%;max-width:100%;height:auto;max-height:64dvh}#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18.portrait18{width:100%;height:64dvh;max-height:64dvh;aspect-ratio:auto}#modal.mediaDialog18.embeddedMedia18 .previewNote18{padding:0 8px;margin:0 0 8px}#modal.mediaDialog18.embeddedMedia18 #modalTitle{font-size:clamp(15px,4vw,20px)}@media(orientation:landscape){#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18.portrait18{height:55dvh}}</style><style>.samukaPlayer18{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;background:#101010;border-radius:16px;padding:8px;box-sizing:border-box}.samukaPlayer18 video.presentation14{max-height:49dvh!important;width:100%;height:auto;object-fit:contain}.samukaPlayer18 video.presentation14.portrait18{height:49dvh!important;width:auto;max-width:100%}.playerControls18{display:flex;flex-direction:column;gap:8px;padding:8px 4px}.playerControls18 input[type=range]{width:100%;min-height:28px!important;margin:0;accent-color:#e7e7e7}.playerClock18{font-size:12px;color:#bdbdbd;text-align:right;font-variant-numeric:tabular-nums}.playerButtons18{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:center}.playerButtons18 button{min-width:0;min-height:44px;padding:4px;margin:0;font-size:13px;border-radius:12px}.playerButtons18 .playerPlay18{background:#e7e7e7;color:#111;font-size:20px}.playerStatus18{font-size:12px;margin:0}.playerStatus18:empty{display:none}.samukaPlayer18.playerExpanded18,.samukaPlayer18:fullscreen{background:#080808}.samukaPlayer18.playerExpanded18 video.presentation14,.samukaPlayer18:fullscreen video.presentation14{max-height:65dvh!important}.samukaPlayer18:fullscreen{justify-content:center}</style></head><body><canvas id="driveGlobe17" aria-hidden="true"></canvas><main><header><div class="brand14"><img alt="" src="samuka-mono-192.png"/><div><div class="eyebrow">SAMUKA · DRIVE</div><h1>Samuka Drive Pro</h1></div></div><div class="headerActions16"><button aria-label="Notificações" id="bell13" title="Notificações">Avisos</button><details class="menu16" id="menu16"><summary aria-label="Abrir menu da conta">⋯</summary><div class="menuPop16"><button hidden="" id="sessionSettings">⚙ Sessão</button><button hidden="" id="switch14">Trocar conta</button><button hidden="" id="logout">Sair</button><button id="diag16">Conexão e diagnóstico</button><button id="openDriveTools17">Ferramentas do Drive</button><button id="openAccount17">Conta e armazenamento</button></div></details></div></header><div class="connection16" id="connection16" role="status"><i aria-hidden="true"></i><span>Aguardando conexão</span></div><section class="panel" id="login"><h2>Início · Samuka</h2><p>Escolha uma conta para abrir Drive e Estúdio juntos. O Google confirma a autorização; seus e-mails ficam salvos apenas neste navegador.</p><label><input id="remember" type="checkbox" checked/> Manter sessão nesta aba até o token expirar (opcional). O token ficará no armazenamento de sessão do navegador, acessível a scripts desta origem. Use apenas no seu dispositivo.</label><div id="profileChooser17" class="profileChooser17"></div><button class="primary" id="connect">Conectar com Google</button><button id="offlineLogin14">Arquivos no dispositivo</button></section><div aria-live="polite" class="panel status" id="status" role="status">Carregando autorização…</div><section hidden="" id="app"><section hidden="" id="homeView"></section><section hidden="" id="studioView17"><div class="studioEmbedHead17"><strong>Samuka Estúdio</strong><span>Fila, cortes e conteúdo na conta ativa</span></div><iframe id="studioFrame17" title="Samuka Estúdio" src="about:blank"></iframe></section><section hidden="" id="convertView"></section><section id="filesView">
+</style><style>#modal.mediaDialog18{width:min(96vw,720px)}#modal.mediaDialog18 #modalBody{padding:12px}#modal.mediaDialog18 .previewNote18{font-size:12px;line-height:1.4;margin:0 0 8px;color:inherit;opacity:.8}#modal.mediaDialog18 .adaptiveFrame18,#modal.mediaDialog18 video.presentation14{display:block;width:100%;height:auto;max-height:62dvh;margin:0 auto;border:0;border-radius:12px;background:#080808;object-fit:contain}#modal.mediaDialog18 .adaptiveFrame18.portrait18,#modal.mediaDialog18 video.presentation14.portrait18{width:auto;max-width:100%;height: min(62dvh,640px)}#modal.mediaDialog18 #modalTitle{font-size:clamp(16px,4.5vw,22px);overflow-wrap:anywhere}</style><style>#modal.mediaDialog18.embeddedMedia18{width:min(calc(100vw - 16px),760px);max-height:calc(100dvh - 24px);overflow:auto}#modal.mediaDialog18.embeddedMedia18 #modalBody{padding:8px 6px 12px}#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18{width:100%;max-width:100%;height:auto;max-height:64dvh}#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18.portrait18{width:100%;height:64dvh;max-height:64dvh;aspect-ratio:auto}#modal.mediaDialog18.embeddedMedia18 .previewNote18{padding:0 8px;margin:0 0 8px}#modal.mediaDialog18.embeddedMedia18 #modalTitle{font-size:clamp(15px,4vw,20px)}@media(orientation:landscape){#modal.mediaDialog18.embeddedMedia18 .adaptiveFrame18.portrait18{height:55dvh}}</style><style>.samukaPlayer18{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;background:#101010;border-radius:16px;padding:8px;box-sizing:border-box}.samukaPlayer18 video.presentation14{max-height:49dvh!important;width:100%;height:auto;object-fit:contain}.samukaPlayer18 video.presentation14.portrait18{height:49dvh!important;width:auto;max-width:100%}.playerControls18{display:flex;flex-direction:column;gap:8px;padding:8px 4px}.playerControls18 input[type=range]{width:100%;min-height:28px!important;margin:0;accent-color:#e7e7e7}.playerClock18{font-size:12px;color:#bdbdbd;text-align:right;font-variant-numeric:tabular-nums}.playerButtons18{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:center}.playerButtons18 button{min-width:0;min-height:44px;padding:4px;margin:0;font-size:13px;border-radius:12px}.playerButtons18 .playerPlay18{background:#e7e7e7;color:#111;font-size:20px}.playerStatus18{font-size:12px;margin:0}.playerStatus18:empty{display:none}.samukaPlayer18.playerExpanded18,.samukaPlayer18:fullscreen{background:#080808}.samukaPlayer18.playerExpanded18 video.presentation14,.samukaPlayer18:fullscreen video.presentation14{max-height:65dvh!important}.samukaPlayer18:fullscreen{justify-content:center}</style><style>
+.homeStorage18 {
+  --quota-fill: #e6e6e6;
+  --quota-track: #494949;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+.theme-light .homeStorage18 { --quota-fill: #343434; --quota-track: #d4d4d4; }
+.homeStorage18 summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 14px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.homeStorage18 summary::-webkit-details-marker { display: none; }
+.homeStorageText18 { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.homeStorageText18 > span { color: var(--muted); font-size: .82rem; }
+.homeStorageText18 .homeStoragePercent18 { color: inherit; font-weight: 700; }
+.homeStorageRing18 {
+  width: clamp(70px, 23vw, 106px);
+  aspect-ratio: 1;
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.homeStorageRing18::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 5px solid var(--quota-track);
+  border-radius: 50%;
+}
+.homeStorageRight18, .homeStorageLeft18, .homeStorageFill18 {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.homeStorageRight18 { clip-path: inset(0 0 0 50%); }
+.homeStorageLeft18 { clip-path: inset(0 50% 0 0); }
+.homeStorageFill18 {
+  border: 5px solid var(--quota-fill);
+  clip-path: inset(0 50% 0 0);
+}
+.homeStorageLeft18 .homeStorageFill18 { clip-path: inset(0 0 0 50%); }
+.homeStorageRingValue18 { position: relative; text-align: center; line-height: 1.1; font-size: clamp(.95rem, 4vw, 1.3rem); }
+.homeStorageRingValue18 small { display: block; margin-top: 3px; font-size: .65rem; }
+.homeStorageRing18 + .homeStorageText18 .homeStoragePercent18 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.homeStorageChevron18 { flex: none; font-size: 1.3rem; transition: transform 180ms ease; }
+.homeStorage18[open] .homeStorageChevron18 { transform: rotate(180deg); }
+.homeStorageDetails18 { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+.homeStorageDetails18 dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 4px 0 14px; }
+.homeStorageDetails18 dd { margin: 0; font-variant-numeric: tabular-nums; }
+</style></head><body><canvas id="driveGlobe17" aria-hidden="true"></canvas><main><header><div class="brand14"><img alt="" src="samuka-mono-192.png"/><div><div class="eyebrow">SAMUKA · DRIVE</div><h1>Samuka Drive Pro</h1></div></div><div class="headerActions16"><button aria-label="Notificações" id="bell13" title="Notificações">Avisos</button><details class="menu16" id="menu16"><summary aria-label="Abrir menu da conta">⋯</summary><div class="menuPop16"><button hidden="" id="sessionSettings">⚙ Sessão</button><button hidden="" id="switch14">Trocar conta</button><button hidden="" id="logout">Sair</button><button id="diag16">Conexão e diagnóstico</button><button id="openDriveTools17">Ferramentas do Drive</button><button id="openAccount17">Conta e armazenamento</button></div></details></div></header><div class="connection16" id="connection16" role="status"><i aria-hidden="true"></i><span>Aguardando conexão</span></div><section class="panel" id="login"><h2>Início · Samuka</h2><p>Escolha uma conta para abrir Drive e Estúdio juntos. O Google confirma a autorização; seus e-mails ficam salvos apenas neste navegador.</p><label><input id="remember" type="checkbox" checked/> Manter sessão nesta aba até o token expirar (opcional). O token ficará no armazenamento de sessão do navegador, acessível a scripts desta origem. Use apenas no seu dispositivo.</label><div id="profileChooser17" class="profileChooser17"></div><button class="primary" id="connect">Conectar com Google</button><button id="offlineLogin14">Arquivos no dispositivo</button></section><div aria-live="polite" class="panel status" id="status" role="status">Carregando autorização…</div><section hidden="" id="app"><section hidden="" id="homeView"></section><section hidden="" id="studioView17"><div class="studioEmbedHead17"><strong>Samuka Estúdio</strong><span>Fila, cortes e conteúdo na conta ativa</span></div><iframe id="studioFrame17" title="Samuka Estúdio" src="about:blank"></iframe></section><section hidden="" id="convertView"></section><section id="filesView">
 <div class="row drivePathNav"><button id="back" aria-label="Voltar uma pasta">‹</button><button id="root">Início</button><nav aria-label="Caminho da pasta" class="grow crumb" id="crumb"></nav><button id="favFolder" aria-label="Favoritar pasta">☆</button></div>
 <div class="scope" id="scope"><button data-scope="root">Meu Drive</button><button data-scope="shared">Compartilhados</button><button data-scope="drives">Equipes</button></div>
 <div class="search16"><select id="searchScope17" aria-label="Onde pesquisar"><option value="folder">Nesta pasta</option><option value="drive">Drive inteiro</option></select><input class="grow" id="search" placeholder="Buscar nesta pasta" type="search"/><button id="searchGo17">Buscar</button></div>
@@ -1255,7 +1318,101 @@ if(!$('homeView').hidden)paintHome14();
 </script><script>
 (()=>{
 const close=$('close');close.textContent='×';close.setAttribute('aria-label','Fechar');close.title='Fechar';
-paintHome14=function(){const b=$('homeView');b.replaceChildren();const hero=el('div',null,'hero14');hero.append(el('h2',greeting14()+'.'),el('p','Seu espaço de trabalho.'));b.append(hero);const section=el('section',null,'quick18'),grid=el('div',null,'homeGrid14');section.append(el('h2','Acesso rápido'),grid);for(const [symbol,n,fn] of [['↗','Abrir link',linkDialog14],['▰','Meu Drive',()=>{path=rootPath();showView('files');load()}],['☆','Favoritos',()=>showView('favorites')],['◷','Recentes',()=>showView('history')]]){const a=btn('',fn,'tile14');a.append(el('span',symbol),el('strong',n));grid.append(a)}b.append(section);const card=btn('',()=>showView('convert'),'tile14 convertHome18');card.append(icon14('convert'),el('strong','Samuka Convert'),el('small','Vídeo para MP4 · Compressão · Imagens'));b.append(card);if(history.length){const recent=el('section',null,'homeRecent17');recent.append(el('h2','Atividade recente'));for(const entry of history.slice(0,5))recent.append(el('p',entry,'muted'));b.append(recent)}};
+const storageMotion18=matchMedia('(prefers-reduced-motion: reduce)');
+let storageCard18, storageSignature18, storageSweep18=[];
+function quotaNumber18(value){
+  if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+$/.test(value)))return null;
+  const number=Number(value);
+  return Number.isFinite(number)&&number>=0?number:null;
+}
+function homeStorage18(){
+  const {usage,limit,usageInDrive,usageInDriveTrash}=meQuota||{};
+  const used=quotaNumber18(usage),capacity=quotaNumber18(limit);
+  const drive=quotaNumber18(usageInDrive),trash=quotaNumber18(usageInDriveTrash);
+  const signature=JSON.stringify([accountKey,used,capacity,drive,trash]);
+  if(signature===storageSignature18)return storageCard18;
+  storageSignature18=signature;
+  storageSweep18=[];
+  const percent=used!==null&&capacity>0?used/capacity*100:null;
+  const card=el('details',null,'homeStorage18');
+  const head=el('summary');
+  const labels=el('span',null,'homeStorageText18');
+  labels.append(el('strong','Armazenamento Google'));
+  if(percent!==null){
+    const ring=el('span',null,'homeStorageRing18');
+    ring.setAttribute('aria-hidden','true');
+    const sweep=Math.min(360,percent*3.6);
+    [Math.min(180,sweep),Math.max(0,sweep-180)].forEach((degrees,index)=>{
+      const half=el('span',null,index?'homeStorageLeft18':'homeStorageRight18');
+      const fill=el('span',null,'homeStorageFill18');
+      fill.style.transform='rotate('+degrees+'deg)';
+      half.append(fill);ring.append(half);
+      storageSweep18.push({fill,degrees});
+    });
+    head.append(ring);
+    const value=el('span',Math.round(percent).toLocaleString('pt-BR')+'% usado','homeStoragePercent18');
+    const ringValue=el('span',Math.round(percent).toLocaleString('pt-BR')+'%','homeStorageRingValue18');
+    ringValue.append(el('small','usado'));
+    ring.append(ringValue);
+    labels.append(value,el('span',bytes(used)+' de '+bytes(capacity)),
+      el('span',bytes(Math.max(0,capacity-used))+' livres','homeStorageFree18'));
+  }else{
+    labels.append(el('span',used===null?'Uso indisponível':bytes(used)+' usados','homeStoragePercent18'));
+    if(used!==null)labels.append(el('span','Limite não informado'));
+  }
+  const chevron=el('span','⌄','homeStorageChevron18');
+  chevron.setAttribute('aria-hidden','true');
+  head.append(labels,chevron);
+  const body=el('div',null,'homeStorageDetails18');
+  if(drive!==null||trash!==null){
+    const values=el('dl');
+    for(const [label,value] of [['Arquivos no Drive',drive],['Na lixeira do Drive',trash]]){
+      if(value!==null)values.append(el('dt',label),el('dd',bytes(value)));
+    }
+    body.append(values);
+  }
+  body.append(btn('Gerenciar espaço',()=>storage12()));
+  card.append(head,body);
+  card.addEventListener('toggle',()=>{
+    if(card.open&&!storageMotion18.matches)body.animate?.(
+      [{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],
+      {duration:180,easing:'ease-out'});
+  });
+  storageCard18=card;
+  return card;
+}
+function animateStorage18(){
+  if(storageMotion18.matches||document.hidden)return;
+  const length=storageSweep18.reduce((total,part)=>total+part.degrees,0);
+  if(!length)return;
+  let delay=0;
+  for(const {fill,degrees} of storageSweep18){
+    if(!degrees)continue;
+    for(const previous of fill.getAnimations?.()||[])previous.cancel();
+    const duration=350*degrees/length;
+    fill.animate?.([{transform:'rotate(0deg)'},{transform:'rotate('+degrees+'deg)'}],
+      {duration,delay,fill:'backwards'});
+    delay+=duration;
+  }
+}
+function stopStorage18(){
+  for(const {fill} of storageSweep18){
+    for(const animation of fill.getAnimations?.()||[])animation.cancel();
+  }
+}
+storageMotion18.addEventListener('change',event=>{
+  if(event.matches)stopStorage18();
+});
+const storageView18=showView;
+showView=function(view){
+  const wasHidden=$('homeView').hidden;
+  const entering=view==='home'&&wasHidden;
+  const result=storageView18(view);
+  if(!wasHidden&&$('homeView').hidden)stopStorage18();
+  if(entering&&!$('homeView').hidden)animateStorage18();
+  return result;
+};
+paintHome14=function(){const b=$('homeView'),storage=homeStorage18();for(const child of [...b.children])if(child!==storage)child.remove();const hero=el('div',null,'hero14');hero.append(el('h2',greeting14()+'.'),el('p','Seu espaço de trabalho.'));b.prepend(hero);if(storage.parentNode!==b)hero.after(storage);const section=el('section',null,'quick18'),grid=el('div',null,'homeGrid14');section.append(el('h2','Acesso rápido'),grid);for(const [symbol,n,fn] of [['↗','Abrir link',linkDialog14],['▰','Meu Drive',()=>{path=rootPath();showView('files');load()}],['☆','Favoritos',()=>showView('favorites')],['◷','Recentes',()=>showView('history')]]){const a=btn('',fn,'tile14');a.append(el('span',symbol),el('strong',n));grid.append(a)}b.append(section);const card=btn('',()=>showView('convert'),'tile14 convertHome18');card.append(icon14('convert'),el('strong','Samuka Convert'),el('small','Vídeo para MP4 · Compressão · Imagens'));b.append(card);if(history.length){const recent=el('section',null,'homeRecent17');recent.append(el('h2','Atividade recente'));for(const entry of history.slice(0,5))recent.append(el('p',entry,'muted'));b.append(recent)}};
 const head=$('studioView17').querySelector('.studioEmbedHead17');if(head&&!Array.from(head.querySelectorAll('button')).some(b=>b.textContent==='Conversão de vídeo e imagem'))head.append(btn('Conversão de vídeo e imagem',()=>showView('convert')));
 const menu=$('menu16').querySelector('.menuPop16');for(const b of menu.querySelectorAll('button'))if(b.textContent==='Conversão e ferramentas de mídia'||b.textContent==='Histórico')b.remove();
 const dock=$('dock18');if(dock)for(const b of dock.querySelectorAll('button'))if(b.getAttribute('aria-label')==='Ajustes')b.remove();
