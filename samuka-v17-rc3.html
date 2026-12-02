@@ -643,7 +643,7 @@ function saveQueue17(){
  if(!accountKey)return;
  const entries=tasks.filter(t=>!['Concluído','Duplicado ignorado'].includes(t.state));
  const done=tasks.filter(t=>['Concluído','Duplicado ignorado'].includes(t.state)).slice(-60);
- setStore(queueKey17(),[...entries,...done].map(t=>({
+ setStore(queueKey17(),tasks.filter(t=>entries.includes(t)||done.includes(t)).map(t=>({
   name:t.f?.name||'',size:Number(t.f?.size)||0,type:t.f?.type||'',lastModified:Number(t.f?.lastModified)||0,
   parent:t.parent,destinationName:t.destinationName||'',destinationTrail:t.destinationTrail||'',destinationLabel:t.destinationLabel||'',uploadAccount:t.uploadAccount||accountKey,
   uploadNaming:t.uploadNaming||'',uploadPrefix:t.uploadPrefix||'@samukamidias',uploadDate:t.uploadDate||'',uploadName:t.uploadName||'',resourceKey:t.resourceKey||'',driveId:t.driveId||'',
@@ -1400,7 +1400,39 @@ const baseLoad=load;load=async function(){const list=$('list');list.setAttribute
 const baseImage=imageTool14;imageTool14=function(mode){baseImage(mode);const p=body.querySelector('input[type=file]');if(p){const label=el('label',null,'convertPicker18'),title=el('strong','＋ Adicionar '+(['frame','thumbnail'].includes(mode)?'vídeo':'imagens'));p.before(label);label.append(title,p);p.addEventListener('change',()=>title.textContent=p.files.length?p.files.length+' arquivo(s) selecionado(s)':'＋ Adicionar arquivos')}const action=body.querySelector('.primary');if(action)action.classList.add('convertRun18')};
 const basePdf=pdf14;pdf14=function(){basePdf();const p=body.querySelector('input[type=file]');if(p){const label=el('label',null,'convertPicker18'),title=el('strong','＋ Adicionar imagens');p.before(label);label.append(title,p);p.addEventListener('change',()=>title.textContent=p.files.length?p.files.length+' imagem(ns) selecionada(s)':'＋ Adicionar imagens')}};
 const menu=$('menu16').querySelector('.menuPop16');const control=[...menu.querySelectorAll('button')].find(b=>b.textContent==='Control Center');if(control){const fresh=btn('Control Center',()=>{if(typeof window.samukaPrivateControl18==='function')return window.samukaPrivateControl18();const b=modal('Control Center'),status=el('p');const paint=()=>{status.textContent='Rede: '+(navigator.onLine?'Online':'Offline')+' · Google: '+(token&&Date.now()<expiry?'Sessão ativa':'Desconectado')};paint();b.append(status,el('p','Estúdio: '+studioSummary17),el('p','Computador: disponibilidade não confirmada nesta interface.'),btn('Atualizar status',paint),btn('Abrir Estúdio',()=>{dialog.close();showView('studio')}),btn('Testar conexão',()=>{dialog.close();diagnostics16()}))});control.replaceWith(fresh)}
-const empty=$('tasks');const baseTasks=renderTasks;renderTasks=function(){baseTasks();if(!tasks.length)empty.append(el('p','Nenhuma transferência. Abra o Drive e escolha Enviar arquivos.','muted'))};
+const empty=$('tasks');const baseTasks=renderTasks;
+const doneTransfer18=t=>['Concluído','Duplicado ignorado'].includes(t.state);
+function removeTransfers18(items){
+ const targets=new Set(items.filter(t=>tasks.includes(t)));
+ if(!targets.size)return;
+ if(!confirm('Remover '+targets.size+' envio(s) da fila? Arquivos já enviados ao Google Drive não serão apagados. Um bloco em andamento ainda pode terminar.'))return;
+ for(const t of targets){t.pause=true;t.autoRetry=false;}
+ tasks=tasks.filter(t=>!targets.has(t));
+ saveQueue17();renderTasks();say(targets.size+' envio(s) removido(s) da fila.');
+}
+renderTasks=function(){
+ baseTasks();
+ const rows=Array.from(empty.querySelectorAll('.task'));
+ const pairs=tasks.map((t,i)=>({t,row:rows[i]})).filter(x=>x.row);
+ for(const {t,row} of pairs){
+  if(!doneTransfer18(t))row.append(btn('Cancelar e remover',()=>removeTransfers18([t])));
+ }
+ const anchor=rows[0];
+ if(anchor){
+  const fragment=document.createDocumentFragment();
+  const marker=document.createComment('transfer order');
+  anchor.before(marker);
+  for(const {row} of [...pairs].reverse())fragment.append(row);
+  marker.replaceWith(fragment);
+ }
+ const pending=tasks.filter(t=>!doneTransfer18(t));
+ if(pending.length){
+  const actions=el('div',null,'row');
+  actions.append(btn('Limpar pendentes · '+pending.length,()=>removeTransfers18(tasks.filter(t=>!doneTransfer18(t)))));
+  empty.prepend(actions);
+ }
+ if(!tasks.length)empty.append(el('p','Nenhuma transferência. Abra o Drive e escolha Enviar arquivos.','muted'));
+};
 })();
 </script><script>
 (()=>{const d=$('modal'),b=$('modalBody'),tracked=new Set();function sweep(){for(const n of tracked){if(n.isConnected&&d.open)continue;const u=n.getAttribute('src')||'';if(n.matches('video,audio')){n.pause();n.removeAttribute('src');n.load()}else if(n.matches('iframe'))n.src='about:blank';else n.removeAttribute('src');if(u.startsWith('blob:'))URL.revokeObjectURL(u);tracked.delete(n)}}new MutationObserver(()=>{for(const n of b.querySelectorAll('video,audio,img[src^="blob:"],iframe'))tracked.add(n);sweep()}).observe(b,{childList:true,subtree:true});d.addEventListener('close',()=>{if(!d.open){sweep();b.replaceChildren();sweep()}});window.addEventListener('pagehide',()=>{for(const n of tracked)if(n.matches('video,audio'))n.pause();sweep()});const list=$('list');let pending=false;function lazy(){pending=false;for(const n of list.querySelectorAll('img')){n.loading='lazy';n.decoding='async'}}new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(lazy)}}).observe(list,{childList:true,subtree:true});lazy();$('menu16').querySelector('.menuPop16').append(btn('Armazenamento local',async()=>{const b=modal('Armazenamento local'),p=el('p','Consultando…');b.append(p,el('p','Limpeza automática de prévias. Arquivos offline, sessão e transferências preservados.'));try{const e=await navigator.storage.estimate();if(p.isConnected)p.textContent='Uso estimado da origem: '+bytes(e.usage||0)}catch{p.textContent='Estimativa indisponível neste navegador.'}}))})();
