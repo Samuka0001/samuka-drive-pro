@@ -541,18 +541,19 @@ function videoConvert16(source=null,preset=null){if(converting16||busy14||runnin
 const previewBase16=filePreview14;filePreview14=function(f){previewBase16(f);if(type(f)==='Vídeos'&&f.capabilities?.canDownload!==false)$('modalBody').append(btn('Converter para MP4',()=>go14(()=>videoConvert16(f)),'primary'))};const detailBase16=details;details=function(f){detailBase16(f);if(type(f)==='Vídeos'&&f.capabilities?.canDownload!==false)$('modalBody').append(btn('Converter para MP4',()=>go14(()=>videoConvert16(f)),'primary'))};
 paintConvert15=function(){const b=$('convertView');b.replaceChildren(el('h2','Samuka Convert.'),el('p','Processamento local · Preserve seus originais.','muted'),el('h2','Vídeo'));const d=el('div',null,'studioGrid14');for(const [n,sub,fn] of [['MOV → MP4','H.264 + AAC · Beta',()=>videoConvert16()],['Comprimir vídeo','MP4 compacto · Beta',()=>videoConvert16(null,'compact')]]){const a=btn('',fn,'tile14');a.append(el('span','▣','studioIcon14'),el('strong',n),el('small',sub));d.append(a)}b.append(d,el('h2','Imagem'));const x=el('div',null,'studioGrid14');for(const [n,sub,fn] of [['Converter imagem','PNG, JPG, WebP',()=>imageTool14('convert')],['Redimensionar','Dimensões personalizadas',()=>imageTool14('resize')],['Converter imagens em lote','Até 20 imagens',()=>imageTool14('batch')],['Imagem para PDF','Uma imagem por página',pdf14]]){const a=btn('',fn,'tile14');a.append(el('span','▧','studioIcon14'),el('strong',n),el('small',sub));x.append(a)}b.append(x)};
 
-// RC3: metadata-only naming for videos; never modifies the selected local File.
+// RC3: metadata-only naming for images and videos; never modifies the selected local File.
 function normalizePreset17(v){return ['number','date','both','original','dateOnly'].includes(v)?v:'number'}
 function uploadPreset17(){return normalizePreset17(prefs12.uploadPreset17)}
 function uploadDate17(d=new Date()){return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()}
 function videoUpload17(f){return /^video\//i.test(f.type||'')||/\.(mov|mp4|m4v|mkv|webm|avi|mpeg|mpg|3gp|3g2|mts|m2ts|wmv|flv|ts|ogv|vob|mxf|asf|rm|rmvb)$/i.test(f.name||'')}
-function extensionUpload17(f){return /\.[a-z0-9]{1,12}$/i.exec(f.name||'')?.[0]||({'video/mp4':'.mp4','video/quicktime':'.mov','video/webm':'.webm','video/x-matroska':'.mkv','video/mpeg':'.mpeg','video/x-msvideo':'.avi','video/3gpp':'.3gp','video/3gpp2':'.3g2','video/mp2t':'.ts','video/ogg':'.ogv'})[(f.type||'').toLowerCase()]||''}
+function imageUpload17(f){return /^image\//i.test(f.type||'')||/\.(jpg|jpeg|png|heic|heif|webp|gif|avif|bmp|tif|tiff|svg|ico|dng|raw|cr2|cr3|nef|arw)$/i.test(f.name||'')}
+function extensionUpload17(f){return /\.[a-z0-9]{1,12}$/i.exec(f.name||'')?.[0]||({'image/jpeg':'.jpg','image/png':'.png','image/heic':'.heic','image/heif':'.heif','image/webp':'.webp','image/gif':'.gif','image/avif':'.avif','image/bmp':'.bmp','image/tiff':'.tiff','image/svg+xml':'.svg','image/x-icon':'.ico','video/mp4':'.mp4','video/quicktime':'.mov','video/webm':'.webm','video/x-matroska':'.mkv','video/mpeg':'.mpeg','video/x-msvideo':'.avi','video/3gpp':'.3gp','video/3gpp2':'.3g2','video/mp2t':'.ts','video/ogg':'.ogv'})[(f.type||'').toLowerCase()]||''}
 function uploadName17(t){return t.uploadName||t.f.name}
 function cleanUploadPrefix17(v){return String(v??'').trim().replace(/[\\/\x00-\x1f\x7f]/g,'_').slice(0,150)||'@samukamidias'}
 function formatUploadName17(mode,n,date,ext,prefix='@samukamidias'){prefix=cleanUploadPrefix17(prefix);return mode==='dateOnly'?prefix+' - '+date+(n>0?' - '+n:'')+ext:prefix+' '+n+(['date','both'].includes(mode)?' - '+date:'')+ext}
 function nextUploadNumber17(names){let max=0;for(const name of names){const stem=String(name).replace(/\.[a-z0-9]{1,12}$/i,'');const match=/^.+? (\d+)(?: - \d{2}-\d{2}-\d{4})?$/.exec(stem)||/^.+? - \d{2}-\d{2}-\d{4} - (\d+)$/.exec(stem);if(!match)continue;const n=Number(match[1]);if(!Number.isSafeInteger(n)||n>=Number.MAX_SAFE_INTEGER-1)throw Error('Numeração excede o limite seguro.');max=Math.max(max,n)}return max+1}
 async function prepareUploadName17(t){
- if(!videoUpload17(t.f)||t.session)return;
+ if(!(videoUpload17(t.f)||imageUpload17(t.f))||t.session)return;
  const acct=t.uploadAccount;if(!acct||acct!==accountKey)throw Error('Conta alterada durante a preparação do nome.');
  t.uploadNaming=normalizePreset17(t.uploadNaming??uploadPreset17());t.uploadDate=t.uploadDate||uploadDate17();if(t.uploadNaming==='original')return;t.uploadPrefix=cleanUploadPrefix17(t.uploadPrefix??'@samukamidias');
  const r=await listChildren(t.parent,{driveId:t.driveId,resourceKey:t.resourceKey,fields:'id,name',maxPages:100});
@@ -597,9 +598,9 @@ function uploadDestination17(){
  if(!token||Date.now()>=expiry)return say('Reconecte com Google antes de enviar.');
  const acct=accountKey,b=modal('Destino do upload'),dialog=$('modal'),line=el('p','Escolha a pasta antes de selecionar os arquivos.','notice'),trailText=el('p','','notice'),navBar=el('div',null,'row'),list=el('div'),note=el('p','','muted'),picker=el('input');
  picker.type='file';picker.multiple=true;picker.hidden=true;
- const naming=el('select'),example=el('p','','muted'),prefix=el('input');prefix.type='text';prefix.maxLength=150;prefix.placeholder='Nome personalizado';prefix.setAttribute('aria-label','Nome personalizado');prefix.value=cleanUploadPrefix17(prefs12.uploadPrefix17);naming.setAttribute('aria-label','Padrão de nome dos vídeos');
+ const naming=el('select'),example=el('p','','muted'),prefix=el('input');prefix.type='text';prefix.maxLength=150;prefix.placeholder='Nome personalizado';prefix.setAttribute('aria-label','Nome personalizado');prefix.value=cleanUploadPrefix17(prefs12.uploadPrefix17);naming.setAttribute('aria-label','Padrão de nome das fotos e vídeos');
  for(const [v,label] of [['number','Nome + numeração contínua'],['dateOnly','Nome + data'],['both','Nome + numeração + data'],['original','Manter nome original']]){const o=el('option',label);o.value=v;naming.append(o)}
- naming.value=uploadPreset17()==='date'?'both':uploadPreset17();function updateNamePreview(){example.textContent='Exemplo: '+(naming.value==='original'?'IMG_001.mp4':formatUploadName17(naming.value,naming.value==='dateOnly'?0:1,uploadDate17(),'.mp4',prefix.value))+' · numeração por pasta; fotos e documentos mantêm o nome.';prefix.disabled=picking||naming.value==='original';}
+ naming.value=uploadPreset17()==='date'?'both':uploadPreset17();function updateNamePreview(){example.textContent='Exemplo: '+(naming.value==='original'?'IMG_001.mp4':formatUploadName17(naming.value,naming.value==='dateOnly'?0:1,uploadDate17(),'.mp4',prefix.value))+' / '+(naming.value==='original'?'IMG_002.jpg':formatUploadName17(naming.value,naming.value==='dateOnly'?0:2,uploadDate17(),'.jpg',prefix.value))+' · numeração por pasta para fotos e vídeos; documentos mantêm o nome.';prefix.disabled=picking||naming.value==='original';}
  naming.onchange=()=>{if(accountKey!==acct)return;naming.value=normalizePreset17(naming.value);prefs12.uploadPreset17=naming.value;save13();updateNamePreview()};prefix.oninput=()=>{if(accountKey!==acct)return;prefs12.uploadPrefix17=cleanUploadPrefix17(prefix.value);save13();updateNamePreview()};
  let trail=path.map(x=>({...x})),serial=0,chosen=null,snapshot=null,picking=false;updateNamePreview();
  const alive=()=>dialog.open&&b.contains(picker)&&accountKey===acct;
@@ -610,7 +611,7 @@ function uploadDestination17(){
   // Direct user gesture: do not await or perform a network call before opening the native picker.
   picker.value='';picker.click();
  },'primary');select.disabled=true;
- b.append(line,trailText,navBar,el('strong','Nome personalizado dos vídeos'),prefix,el('strong','Padrão de nome dos vídeos'),naming,example,select,note,list,picker);
+ b.append(line,trailText,navBar,el('strong','Nome personalizado das fotos e vídeos'),prefix,el('strong','Padrão de nome das fotos e vídeos'),naming,example,select,note,list,picker);
  function resetPicker(){snapshot=null;picking=false;if(alive()){select.disabled=!chosen;naming.disabled=false;updateNamePreview();note.textContent='Selecione arquivos de Fotos ou Arquivos. O envio começa automaticamente após a seleção.';}}
  picker.addEventListener('cancel',resetPicker);
  picker.addEventListener('change',()=>{
