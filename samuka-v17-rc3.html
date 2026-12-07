@@ -1639,5 +1639,103 @@ button:active:not(:disabled), .tile14:active, #dock18 button:active:not(:disable
   ], 230));
 })();
 </script>
+
+<script>
+(()=>{
+'use strict';
+// Isolated, explicitly labeled synthetic upload for Drive error/transfer testing.
+const SIZE=5000000000, CHUNK=4*1024*1024;
+function pngThumbnail19(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||!(/\.png$/i.test(file.name)||file.type==='image/png')||file.size>20000000){reject(Error('Selecione um PNG de até 20 MB.'));return}
+  const obj=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(obj);reject(Error('Não foi possível ler o PNG.'))};
+  img.onload=()=>{try{
+   const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+   const data=c.toDataURL('image/png').split(',')[1].replace(/\+/g,'-').replace(/\//g,'_');
+   resolve({image:data,mimeType:'image/png'});
+  }catch(e){reject(e)}finally{URL.revokeObjectURL(obj)}};
+  img.src=obj;
+ });
+}
+function samukaTestUpload19(){
+ if(!token||Date.now()>=expiry)return say('Reconecte com o Google.');
+ if(synthetic()||path.at(-1).canAddChildren===false)return say('Abra uma pasta gravável antes de criar o arquivo de teste.');
+ if(running||busy14||converting16||running15||scanning)return say('Conclua ou pause as transferências atuais.');
+ const acct=accountKey,node={...path.at(-1)},trail=path.map(x=>x.name).join(' / '),b=modal('MP4 de teste · 5 GB');
+ const name=el('input'),picker=el('input'),line=el('p','Arquivo sintético inválido, sem vídeo reproduzível. Usará 5 GB de armazenamento e de upload.','notice'),status=el('p','Nenhum envio iniciado.','notice'),bar=el('progress'),preview=el('img');
+ name.value='MP4 de teste';name.maxLength=120;name.setAttribute('aria-label','Nome do arquivo de teste');picker.type='file';picker.accept='image/png,.png';picker.setAttribute('aria-label','Capa PNG');bar.max=SIZE;bar.value=0;bar.style.width='100%';preview.hidden=true;preview.style.cssText='width:100%;max-height:160px;object-fit:contain;';
+ let previewUrl='',t=null,meta=null,active=false,pause=false,complete=false;
+ picker.onchange=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';preview.hidden=true;if(picker.files?.[0]){previewUrl=URL.createObjectURL(picker.files[0]);preview.src=previewUrl;preview.hidden=false}};
+ const dialog=$('modal');dialog.addEventListener('close',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},{once:true});
+ const stop=btn('Pausar após o bloco atual',()=>{pause=true;stop.disabled=true;status.textContent='Pausa solicitada…'});stop.hidden=true;
+ const go=btn('Criar e enviar 5 GB',async()=>{
+  if(active||complete)return;
+  if(acct!==accountKey||!token||Date.now()>=expiry){status.textContent='Sessão alterada. Reabra a ferramenta.';return}
+  if(running||busy14||converting16||running15||scanning){status.textContent='Existe outra operação ativa.';return}
+  if(!t&&!picker.files?.[0]){status.textContent='Selecione a capa PNG.';return}
+  if(!t&&!confirm('Enviar 5 GB de dados de teste inválidos para '+trail+'? Nenhum arquivo existente será substituído.'))return;
+  active=true;pause=false;busy14=true;go.disabled=true;stop.hidden=false;stop.disabled=false;
+  const locks=['close','logout','switch14'],old=locks.map(id=>$(id).disabled);locks.forEach(id=>$(id).disabled=true);
+  const endWake=transferWake18();connection16();
+  const key=token;let sentResult=false;
+  function paint(n){bar.value=n;status.textContent=bytes(n)+' / 5 GB · '+(100*n/SIZE).toFixed(1)+'%'}
+  async function finish(response){
+   sentResult=true;complete=true;bar.value=SIZE;
+   let m;try{m=await response.json()}catch{}
+   invalidateWeights();
+   let label='Upload concluído. A exibição da capa pelo Google ainda não foi confirmada.';
+   if(m?.id){
+    try{const f=await json(url('files/'+encodeURIComponent(m.id),{fields:'id,name,size,parents,hasThumbnail,thumbnailLink,webViewLink',supportsAllDrives:'true'}));label=Number(f.size)===SIZE&&f.parents?.includes(t.parent)?'5 GB enviados ao destino confirmado. '+(f.hasThumbnail?'O Google informa que existe uma miniatura; confira se é a capa escolhida.':'Miniatura ainda não confirmada pelo Google.'):'Upload concluído, mas tamanho ou pasta não confirmados.';if(f.webViewLink&&safeLink(f.webViewLink)){const a=el('a','Abrir no Google Drive');a.href=f.webViewLink;a.target='_blank';a.rel='noopener noreferrer';b.append(a)}}catch{}
+    log('Enviou arquivo de teste '+t.name+' → '+trail);
+   }
+   status.textContent=label;notify13(label);
+  }
+  try{
+   sessionGuard17(acct,key);
+   if(!t){
+    const target=await validateUploadDestination17(node,acct);
+    const q=await json(url('about',{fields:'storageQuota(limit,usage)'}));if(Number(q.storageQuota?.limit)>0&&Number(q.storageQuota.limit)-Number(q.storageQuota.usage)<SIZE)throw Error('Espaço disponível inferior a 5 GB.');
+    const thumb=await pngThumbnail19(picker.files[0]);sessionGuard17(acct,key);
+    const base=cleanName14(name.value.trim().replace(/\.mp4$/i,'')).slice(0,120);
+    const n='[TESTE] '+base+'.mp4';
+    meta={name:n,mimeType:'video/mp4',parents:[target.id],description:'Arquivo sintético de teste: conteúdo inválido, sem vídeo reproduzível.',contentHints:{thumbnail:thumb}};
+    t={name:n,parent:target.id,resourceKey:target.resourceKey,session:null,offset:0,f:{type:'video/mp4'}};
+    picker.disabled=true;name.disabled=true;
+   }
+   if(!t.session){
+    status.textContent='Abrindo sessão de upload…';
+    const r=await req('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size,parents,hasThumbnail',{method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Type':'video/mp4','X-Upload-Content-Length':String(SIZE),...resourceHeaders(t.parent,t.resourceKey)},body:JSON.stringify(meta)});
+    const loc=r.headers.get('Location');if(!loc)throw Error('O Google não disponibilizou a sessão. Confira a pasta antes de repetir.');t.session=sessionUrl(loc);
+   }else{
+    const r=await put(t,'bytes */'+SIZE,new Blob([]));
+    if(r.ok){await finish(r);return}
+    if(r.status===404||r.status===410){t.session=null;t.offset=0;throw Error('Sessão expirada. Confira o destino antes de reiniciar.')}
+    if(r.status!==308)throw Error('Retomada: HTTP '+r.status);
+    t.offset=offset(r);if(!Number.isSafeInteger(t.offset)||t.offset<0||t.offset>=SIZE)throw Error('Posição de retomada inválida.');
+   }
+   const zeros=new Uint8Array(CHUNK);
+   while(t.offset<SIZE){
+    sessionGuard17(acct,key);if(pause){status.textContent='Pausado · '+bytes(t.offset)+' enviados.';return}
+    const begin=t.offset,end=Math.min(begin+CHUNK,SIZE),part=new Blob([zeros.subarray(0,end-begin)],{type:'video/mp4'});
+    const r=await put(t,'bytes '+begin+'-'+(end-1)+'/'+SIZE,part);
+    if(r.ok){await finish(r);return}
+    if(r.status===401){expire();throw Error('Sessão Google expirada.')}
+    if(r.status!==308)throw Error('Upload: HTTP '+r.status);
+    const next=offset(r);if(next<=begin||next>end)throw Error('Bloco não confirmado. Retome para consultar o servidor.');
+    t.offset=next;paint(next);
+   }
+   throw Error('Conclusão não confirmada. Consulte a sessão antes de repetir.');
+  }catch(e){if(!sentResult)status.textContent='Interrompido: '+e.message;}
+  finally{active=false;busy14=false;endWake();locks.forEach((id,i)=>$(id).disabled=old[i]);stop.hidden=true;go.disabled=complete;go.textContent=complete?'Concluído':t?'Retomar / verificar envio':'Criar e enviar 5 GB';connection16();if(complete&&!$('filesView').hidden)void load()}
+ },'primary');
+ b.append(line,el('p','Pasta: '+trail),el('label','Nome (identificado como teste)'),name,el('label','Capa PNG'),picker,preview,el('p','Mantenha esta janela aberta. A imagem será reduzida para até 512 px; o Drive decide se usa a miniatura personalizada.','muted'),bar,status,go,stop);
+}
+const menu=$('menu16').querySelector('.menuPop16');
+menu.append(btn('MP4 de teste · 5 GB',()=>{$('menu16').open=false;samukaTestUpload19()}));
+})();
+</script>
 </body></html>
 
