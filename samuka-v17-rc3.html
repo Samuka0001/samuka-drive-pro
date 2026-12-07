@@ -1649,8 +1649,9 @@ function pngThumbnail19(file){
  return new Promise((resolve,reject)=>{
   if(!file||!(/\.png$/i.test(file.name)||file.type==='image/png')||file.size>20000000){reject(Error('Selecione um PNG de até 20 MB.'));return}
   const obj=URL.createObjectURL(file),img=new Image();
-  img.onerror=()=>{URL.revokeObjectURL(obj);reject(Error('Não foi possível ler o PNG.'))};
-  img.onload=()=>{try{
+  const timer=setTimeout(()=>{img.onload=img.onerror=null;URL.revokeObjectURL(obj);reject(Error('Tempo limite ao abrir PNG. Selecione outra imagem.'))},20000);
+  img.onerror=()=>{clearTimeout(timer);URL.revokeObjectURL(obj);reject(Error('Não foi possível ler o PNG.'))};
+  img.onload=()=>{clearTimeout(timer);try{
    const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
    c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
@@ -1668,6 +1669,7 @@ function samukaTestUpload19(){
  const name=el('input'),picker=el('input'),line=el('p','Arquivo sintético inválido, sem vídeo reproduzível. Usará 5 GB de armazenamento e de upload.','notice'),status=el('p','Nenhum envio iniciado.','notice'),bar=el('progress'),preview=el('img');
  name.value='MP4 de teste';name.maxLength=120;name.setAttribute('aria-label','Nome do arquivo de teste');picker.type='file';picker.accept='image/png,.png';picker.setAttribute('aria-label','Capa PNG');bar.max=SIZE;bar.value=0;bar.style.width='100%';preview.hidden=true;preview.style.cssText='width:100%;max-height:160px;object-fit:contain;';
  let previewUrl='',t=null,meta=null,active=false,pause=false,complete=false;
+ const consent=el('input');consent.type='checkbox';consent.style.cssText='width:22px;min-height:22px;flex:none;';const consentLabel=el('label',null,'row');consentLabel.append(consent,el('span','Confirmo o envio de 5 GB de dados de teste para esta pasta.'));
  picker.onchange=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';preview.hidden=true;if(picker.files?.[0]){previewUrl=URL.createObjectURL(picker.files[0]);preview.src=previewUrl;preview.hidden=false}};
  const dialog=$('modal');dialog.addEventListener('close',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl)},{once:true});
  const stop=btn('Pausar após o bloco atual',()=>{pause=true;stop.disabled=true;status.textContent='Pausa solicitada…'});stop.hidden=true;
@@ -1676,12 +1678,12 @@ function samukaTestUpload19(){
   if(acct!==accountKey||!token||Date.now()>=expiry){status.textContent='Sessão alterada. Reabra a ferramenta.';return}
   if(running||busy14||converting16||running15||scanning){status.textContent='Existe outra operação ativa.';return}
   if(!t&&!picker.files?.[0]){status.textContent='Selecione a capa PNG.';return}
-  if(!t&&!confirm('Enviar 5 GB de dados de teste inválidos para '+trail+'? Nenhum arquivo existente será substituído.'))return;
-  active=true;pause=false;busy14=true;go.disabled=true;stop.hidden=false;stop.disabled=false;
+  if(!t&&!consent.checked){status.textContent='Marque a confirmação de envio de 5 GB.';return;}
+  active=true;pause=false;busy14=true;go.disabled=true;go.textContent='Preparando…';stop.hidden=false;stop.disabled=false;status.textContent='Iniciando verificação…';bar.removeAttribute('value');
   const locks=['close','logout','switch14'],old=locks.map(id=>$(id).disabled);locks.forEach(id=>$(id).disabled=true);
-  const endWake=transferWake18();connection16();
+  let endWake=()=>{};
   const key=token;let sentResult=false;
-  function paint(n){bar.value=n;status.textContent=bytes(n)+' / 5 GB · '+(100*n/SIZE).toFixed(1)+'%'}
+  function paint(n){bar.value=n;status.textContent=(n/1000000).toFixed(1)+' MB / 5.000 MB · '+(100*n/SIZE).toFixed(2)+'% · '+Math.ceil(n/CHUNK)+' / '+Math.ceil(SIZE/CHUNK)+' blocos confirmados'}
   async function finish(response){
    sentResult=true;complete=true;bar.value=SIZE;
    let m;try{m=await response.json()}catch{}
@@ -1694,16 +1696,17 @@ function samukaTestUpload19(){
    status.textContent=label;notify13(label);
   }
   try{
-   sessionGuard17(acct,key);
+   endWake=transferWake18();connection16();sessionGuard17(acct,key);
    if(!t){
+    status.textContent='Verificando permissão na pasta…';
     const target=await validateUploadDestination17(node,acct);
-    const q=await json(url('about',{fields:'storageQuota(limit,usage)'}));if(Number(q.storageQuota?.limit)>0&&Number(q.storageQuota.limit)-Number(q.storageQuota.usage)<SIZE)throw Error('Espaço disponível inferior a 5 GB.');
-    const thumb=await pngThumbnail19(picker.files[0]);sessionGuard17(acct,key);
+    status.textContent='Verificando espaço disponível…';const q=await json(url('about',{fields:'storageQuota(limit,usage)'}));if(!target.driveId&&Number(q.storageQuota?.limit)>0&&Number(q.storageQuota.limit)-Number(q.storageQuota.usage)<SIZE)throw Error('Espaço disponível inferior a 5 GB.');
+    status.textContent='Preparando a capa PNG…';const thumb=await pngThumbnail19(picker.files[0]);sessionGuard17(acct,key);
     const base=cleanName14(name.value.trim().replace(/\.mp4$/i,'')).slice(0,120);
     const n='[TESTE] '+base+'.mp4';
     meta={name:n,mimeType:'video/mp4',parents:[target.id],description:'Arquivo sintético de teste: conteúdo inválido, sem vídeo reproduzível.',contentHints:{thumbnail:thumb}};
     t={name:n,parent:target.id,resourceKey:target.resourceKey,session:null,offset:0,f:{type:'video/mp4'}};
-    picker.disabled=true;name.disabled=true;
+    picker.disabled=true;name.disabled=true;consent.disabled=true;
    }
    if(!t.session){
     status.textContent='Abrindo sessão de upload…';
@@ -1716,10 +1719,11 @@ function samukaTestUpload19(){
     if(r.status!==308)throw Error('Retomada: HTTP '+r.status);
     t.offset=offset(r);if(!Number.isSafeInteger(t.offset)||t.offset<0||t.offset>=SIZE)throw Error('Posição de retomada inválida.');
    }
-   const zeros=new Uint8Array(CHUNK);
+   const zeros=new Uint8Array(CHUNK);go.textContent='Enviando…';paint(t.offset);
    while(t.offset<SIZE){
     sessionGuard17(acct,key);if(pause){status.textContent='Pausado · '+bytes(t.offset)+' enviados.';return}
     const begin=t.offset,end=Math.min(begin+CHUNK,SIZE),part=new Blob([zeros.subarray(0,end-begin)],{type:'video/mp4'});
+    status.textContent='Enviando bloco '+(Math.floor(begin/CHUNK)+1)+' de '+Math.ceil(SIZE/CHUNK)+' · '+(100*begin/SIZE).toFixed(2)+'% confirmado';
     const r=await put(t,'bytes '+begin+'-'+(end-1)+'/'+SIZE,part);
     if(r.ok){await finish(r);return}
     if(r.status===401){expire();throw Error('Sessão Google expirada.')}
@@ -1728,10 +1732,10 @@ function samukaTestUpload19(){
     t.offset=next;paint(next);
    }
    throw Error('Conclusão não confirmada. Consulte a sessão antes de repetir.');
-  }catch(e){if(!sentResult)status.textContent='Interrompido: '+e.message;}
-  finally{active=false;busy14=false;endWake();locks.forEach((id,i)=>$(id).disabled=old[i]);stop.hidden=true;go.disabled=complete;go.textContent=complete?'Concluído':t?'Retomar / verificar envio':'Criar e enviar 5 GB';connection16();if(complete&&!$('filesView').hidden)void load()}
+  }catch(e){if(!sentResult){const stage=status.textContent;status.textContent='Interrompido em '+stage+' — '+(e.message||String(e));bar.value=t?.offset||0;}}
+  finally{if(!complete)bar.value=t?.offset||0;active=false;busy14=false;endWake();locks.forEach((id,i)=>$(id).disabled=old[i]);stop.hidden=true;go.disabled=complete;go.textContent=complete?'Concluído':t?'Retomar / verificar envio':'Criar e enviar 5 GB';connection16();if(complete&&!$('filesView').hidden)void load()}
  },'primary');
- b.append(line,el('p','Pasta: '+trail),el('label','Nome (identificado como teste)'),name,el('label','Capa PNG'),picker,preview,el('p','Mantenha esta janela aberta. A imagem será reduzida para até 512 px; o Drive decide se usa a miniatura personalizada.','muted'),bar,status,go,stop);
+ b.append(line,el('p','Pasta: '+trail),el('label','Nome (identificado como teste)'),name,el('label','Capa PNG'),picker,preview,el('p','Mantenha esta janela aberta. A imagem será reduzida para até 512 px; o Drive decide se usa a miniatura personalizada.','muted'),consentLabel,bar,status,go,stop);
 }
 const menu=$('menu16').querySelector('.menuPop16');
 menu.append(btn('MP4 de teste · 5 GB',()=>{$('menu16').open=false;samukaTestUpload19()}));
