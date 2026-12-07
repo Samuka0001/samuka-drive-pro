@@ -1645,6 +1645,27 @@ button:active:not(:disabled), .tile14:active, #dock18 button:active:not(:disable
 'use strict';
 // Isolated, explicitly labeled synthetic upload for Drive error/transfer testing.
 const SIZE=5000000000, CHUNK=4*1024*1024;
+
+ // Synthetic ISO-BMFF fixture: a single invalid H.264 sample, duration metadata,
+ // and a 64-bit free box filling the remainder. Keep duration stable on resume.
+ const TEST_HEADER19='AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMWbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAGaKAAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAkF0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAGaKAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAUAAAAC0AAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEABmigAAAAAAABAAAAAAG5bWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAABpAABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABZG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAASRzdGJsAAAAwHN0c2QAAAAAAAAAAQAAALBhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAUAAtABIAAAASAAAAAAAAAABFUxhdmM2MS4xOS4xMDEgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANmF2Y0MBZAAM/+EAGWdkAAys2UFBn58BEAAAGkAAAAMAIPFCmWABAAZo6+PLIsD9+PgAAAAAEHBhc3AAAAABAAAAAQAAABRidHJ0AAAAAAAAAA4AAAAAAAAAGHN0dHMAAAAAAAAAAQAAAAEAaQAAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAABAAAAAQAAABRzdHN6AAAAAAAAAvAAAAABAAAAFHN0Y28AAAAAAAAAAQAAA0YAAABhdWR0YQAAAFltZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAACxpbHN0AAAAJKl0b28AAAAcZGF0YQAAAAEAAAAATGF2ZjYxLjcuMTAzAAAACGZyZWUAAAL4bWRhdA==';
+ function testHeader19(seconds){
+  const prefix=new Uint8Array(1606),raw=Uint8Array.from(atob(TEST_HEADER19),c=>c.charCodeAt(0));
+  if(raw.length!==838||!Number.isInteger(seconds)||seconds<300||seconds>480)throw Error('Cabeçalho de teste inválido.');
+  prefix.set(raw);const d=new DataView(prefix.buffer);
+  for(const p of [64,184,272])d.setUint32(p,seconds*1000);
+  for(const p of [316,653])d.setUint32(p,seconds*16384);
+  d.setUint32(1590,1);prefix.set([102,114,101,101],1594);
+  const remaining=SIZE-1590;d.setUint32(1598,Math.floor(remaining/4294967296));d.setUint32(1602,remaining%4294967296);
+  return prefix;
+ }
+ function testPart19(begin,end,header,zeros){
+  if(begin>=header.length)return new Blob([zeros.subarray(0,end-begin)],{type:'video/mp4'});
+  const overlap=Math.min(end,header.length),parts=[header.subarray(begin,overlap)];
+  if(end>overlap)parts.push(zeros.subarray(0,end-overlap));
+  return new Blob(parts,{type:'video/mp4'});
+ }
+
 function pngThumbnail19(file){
  return new Promise((resolve,reject)=>{
   if(!file||!(/\.png$/i.test(file.name)||file.type==='image/png')||file.size>20000000){reject(Error('Selecione um PNG de até 20 MB.'));return}
@@ -1666,7 +1687,7 @@ function samukaTestUpload19(){
  if(synthetic()||path.at(-1).canAddChildren===false)return say('Abra uma pasta gravável antes de criar o arquivo de teste.');
  if(running||busy14||converting16||running15||scanning)return say('Conclua ou pause as transferências atuais.');
  const acct=accountKey,node={...path.at(-1)},trail=path.map(x=>x.name).join(' / '),b=modal('MP4 de teste · 5 GB');
- const name=el('input'),picker=el('input'),line=el('p','Arquivo sintético inválido, sem vídeo reproduzível. Usará 5 GB de armazenamento e de upload.','notice'),status=el('p','Nenhum envio iniciado.','notice'),bar=el('progress'),preview=el('img');
+ const name=el('input'),picker=el('input'),line=el('p','Arquivo sintético inválido, sem vídeo reproduzível. Duração de teste aleatória de 5 a 8 minutos. Usará 5 GB de armazenamento e de upload.','notice'),status=el('p','Nenhum envio iniciado.','notice'),bar=el('progress'),preview=el('img');
  name.value='';name.placeholder='Digite o nome do arquivo';name.maxLength=120;name.setAttribute('aria-label','Nome do arquivo de teste');picker.type='file';picker.accept='image/png,.png';picker.setAttribute('aria-label','Capa PNG');bar.max=SIZE;bar.value=0;bar.style.width='100%';preview.hidden=true;preview.style.cssText='width:100%;max-height:160px;object-fit:contain;';
  let previewUrl='',t=null,meta=null,active=false,pause=false,complete=false;
  const consent=el('input');consent.type='checkbox';consent.style.cssText='width:22px;min-height:22px;flex:none;';const consentLabel=el('label',null,'row');consentLabel.append(consent,el('span','Confirmo o envio de 5 GB de dados de teste para uma pasta autorizada para treinamento.'));
@@ -1694,7 +1715,7 @@ function samukaTestUpload19(){
     try{const f=await json(url('files/'+encodeURIComponent(m.id),{fields:'id,name,size,parents,hasThumbnail,thumbnailLink,webViewLink',supportsAllDrives:'true'}));label=Number(f.size)===SIZE&&f.parents?.includes(t.parent)?'5 GB enviados ao destino confirmado. '+(f.hasThumbnail?'O Google informa que existe uma miniatura; confira se é a capa escolhida.':'Miniatura ainda não confirmada pelo Google.'):'Upload concluído, mas tamanho ou pasta não confirmados.';if(f.webViewLink&&safeLink(f.webViewLink)){const a=el('a','Abrir no Google Drive');a.href=f.webViewLink;a.target='_blank';a.rel='noopener noreferrer';b.append(a)}}catch{}
     log('Enviou arquivo de teste '+t.name+' → '+trail);
    }
-   status.textContent=label;notify13(label);
+   status.textContent=label+' Duração gravada no cabeçalho: '+Math.floor(t.duration/60)+':'+String(t.duration%60).padStart(2,'0')+'.';notify13(label);
   }
   try{
    endWake=transferWake18();connection16();sessionGuard17(acct,key);
@@ -1706,7 +1727,7 @@ function samukaTestUpload19(){
     const base=cleanName14(name.value.trim().replace(/\.mp4$/i,'')).slice(0,120);
     const n=base+'.mp4';
     meta={name:n,mimeType:'video/mp4',parents:[target.id],contentHints:{thumbnail:thumb}};
-    t={name:n,parent:target.id,resourceKey:target.resourceKey,session:null,offset:0,f:{type:'video/mp4'}};
+    t={name:n,parent:target.id,resourceKey:target.resourceKey,session:null,offset:0,duration:300+Math.floor(Math.random()*181),f:{type:'video/mp4'}};
     picker.disabled=true;name.disabled=true;consent.disabled=true;
    }
    if(!t.session){
@@ -1720,10 +1741,10 @@ function samukaTestUpload19(){
     if(r.status!==308)throw Error('Retomada: HTTP '+r.status);
     t.offset=offset(r);if(!Number.isSafeInteger(t.offset)||t.offset<0||t.offset>=SIZE)throw Error('Posição de retomada inválida.');
    }
-   const zeros=new Uint8Array(CHUNK);go.textContent='Enviando…';paint(t.offset);
+   const zeros=new Uint8Array(CHUNK),header=testHeader19(t.duration);go.textContent='Enviando…';paint(t.offset);
    while(t.offset<SIZE){
     sessionGuard17(acct,key);if(pause){status.textContent='Pausado · '+bytes(t.offset)+' enviados.';return}
-    const begin=t.offset,end=Math.min(begin+CHUNK,SIZE),part=new Blob([zeros.subarray(0,end-begin)],{type:'video/mp4'});
+    const begin=t.offset,end=Math.min(begin+CHUNK,SIZE),part=testPart19(begin,end,header,zeros);
     status.textContent='Enviando bloco '+(Math.floor(begin/CHUNK)+1)+' de '+Math.ceil(SIZE/CHUNK)+' · '+(100*begin/SIZE).toFixed(2)+'% confirmado';
     const r=await put(t,'bytes '+begin+'-'+(end-1)+'/'+SIZE,part);
     if(r.ok){await finish(r);return}
