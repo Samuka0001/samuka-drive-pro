@@ -191,7 +191,7 @@ function transcribe(remote){
     if(audio.some(x=>Math.abs(x)>.002)){
      if(!worker){
       signal.throwIfAborted();
-      stage('inicialização do Whisper');worker=new Worker('./whisper-worker.js?v=4'+(lightWhisper?'&lite=1':''),{type:'module'});
+      stage('inicialização do Whisper');worker=new Worker('./whisper-worker.js?v=5'+(lightWhisper?'&lite=1':''),{type:'module'});
       update('Iniciando Whisper…',progress)
      }
      const batch=await new Promise((resolve,reject)=>{
@@ -203,7 +203,7 @@ function transcribe(remote){
        if(data.cues){signal.removeEventListener('abort',cancel);resolve(data.cues)}
        else {stage(data.text.startsWith('Carregando')?'carregamento do modelo':'reconhecimento de fala');update(data.text||message,progress)}
       };
-      worker.postMessage({audio,offset},[audio.buffer])
+      worker.postMessage({audio,offset,previous:result.at(-1)},[audio.buffer])
      });
      result.push(...batch);
      if(lightWhisper&&++passes%5===0){worker.terminate();worker=null}
