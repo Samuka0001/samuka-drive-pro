@@ -1,0 +1,5 @@
+Unmodified browser builds from npm
+@huggingface/transformers 3.7.2 (Apache-2.0), https://github.com/huggingface/transformers.js
+Includes ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4 (MIT), https://github.com/microsoft/onnxruntime
+Mediabunny 1.24.0 (MPL-2.0), source https://registry.npmjs.org/mediabunny/-/mediabunny-1.24.0.tgz
+Whisper Base multilingual weights downloaded on demand from https://huggingface.co/Xenova/whisper-base (Apache-2.0), based on https://github.com/openai/whisper
