@@ -15,24 +15,49 @@ function transcript(cues,format){
  }).join('\n\n')+'\n'
 }
 
+const lightWhisper=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
+function driveAudioSource(f,StreamSource,signal){
+ const size=Number(f.size);
+ if(!Number.isSafeInteger(size)||size<=0)throw Error('Confira o tamanho do vídeo ou escolha o arquivo pelo aparelho.');
+ const endpoint=typeof fileUrl12==='function'?fileUrl12(f,{alt:'media'}):API+'files/'+encodeURIComponent(f.id)+'?alt=media&supportsAllDrives=true';
+ const key=f.resourceKey?{'X-Goog-Drive-Resource-Keys':f.id+'/'+f.resourceKey}:{};
+ return new StreamSource({getSize:()=>size,maxCacheSize:4*1024*1024,prefetchProfile:'network',
+  read(start,end){
+   let cursor=start;
+   return new ReadableStream({async pull(controller){
+    signal.throwIfAborted();
+    const stop=Math.min(cursor+2*1024*1024,end,size);
+    if(stop<=cursor){controller.close();return}
+    const r=await req(endpoint,{signal,headers:{...key,Range:'bytes='+cursor+'-'+(stop-1)}});
+    if(r.status!==206&&!(cursor===0&&stop===size&&r.status===200)){await r.body?.cancel();throw Error('O Drive não permitiu a leitura parcial. Selecione o vídeo pelo aparelho.')}
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    if(bytes.length!==stop-cursor)throw Error('Leitura incompleta. Tente novamente.');
+    cursor=stop;controller.enqueue(bytes);
+    if(cursor>=end)controller.close()
+   }})
+  }
+ })
+}
+
 async function extractAudio(blob,update,signal){
- const {Input,ALL_FORMATS,BlobSource,AudioBufferSink}=await import('./vendor/media.mjs');
- const input=new Input({formats:ALL_FORMATS,source:new BlobSource(blob)});
+ const {Input,ALL_FORMATS,BlobSource,StreamSource,AudioBufferSink}=await import('./vendor/media.mjs');
+ const input=new Input({formats:ALL_FORMATS,source:blob instanceof Blob?new BlobSource(blob):driveAudioSource(blob,StreamSource,signal)});
  const limit='Escolha um vídeo de até 10 minutos.';
  try{
   const track=await input.getPrimaryAudioTrack();
   if(!track)throw Error('Sem áudio');
   const duration=await input.computeDuration();
-  if(duration>600.1)throw Error(limit);
+  if(duration>601)throw Error(limit);
   if(!await track.canDecode())throw Error('Codec');
-  const rate=16000,pcm=new Float32Array(601*rate);
+  const rate=16000;let pcm=new Float32Array(Math.ceil(Math.min(601,(duration||30)+1)*rate));
   let end=0;
   for await(const {buffer,timestamp} of new AudioBufferSink(track).buffers()){
    signal.throwIfAborted();
    const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
    const start=Math.round(timestamp*rate);
    const stop=Math.round((timestamp+buffer.duration)*rate);
-   if(stop>pcm.length)throw Error(limit);
+   if(stop>601*rate)throw Error(limit);
+   if(stop>pcm.length){const more=new Float32Array(Math.min(601*rate,stop+30*rate));more.set(pcm);pcm=more}
    for(let i=Math.max(0,start);i<stop;i++){
     const j=Math.min(buffer.length-1,Math.floor((i-start)*buffer.sampleRate/rate));
     for(const ch of channels)pcm[i]+=ch[j]/channels.length
@@ -40,12 +65,14 @@ async function extractAudio(blob,update,signal){
    if(Math.floor(stop/rate)!==Math.floor(end/rate))update('Extraindo áudio…',5+14*stop/(rate*duration));
    end=Math.max(stop,end)
   }
-  if(end)return pcm.slice(0,end)
+  if(end&&Math.abs(end/rate-await track.computeDuration())>1)throw Error('Áudio com lacunas. Exporte novamente como MP4 com áudio AAC.');
+  if(end)return pcm.subarray(0,end)
  }catch(e){
   signal.throwIfAborted();
-  if(e.message===limit)throw e
+  if(e.message?.startsWith('Áudio com lacunas')||e.message===limit||!(blob instanceof Blob))throw e
  }finally{input.dispose?.()}
- if(blob.size>180e6)throw Error('Este formato precisa de mais memória. Exporte em MP4 com áudio AAC.');
+ if(!(blob instanceof Blob))throw Error('Não encontrei áudio. Tente um MP4 com áudio AAC.');
+ if(blob.size>(lightWhisper?24e6:180e6))throw Error('Este formato precisa de mais memória. Exporte em MP4 com áudio AAC.');
  try{
   const ctx=new OfflineAudioContext(1,1,16000);
   const buffer=await ctx.decodeAudioData(await blob.arrayBuffer());
@@ -67,7 +94,7 @@ function transcribe(remote){
  const formats=el('select');formats.id='outputType';
  for(const [key,label] of Object.entries({srt:'SRT · CapCut',txt:'TXT · Texto completo',timed:'TXT · Com minutagem',vtt:'VTT · Legendas web',json:'JSON · Trechos e tempos'}))formats.add(new Option(label,key));
  const label=el('label','Formato de saída');label.htmlFor=formats.id;
- const note=el('small','Processamento no aparelho. Primeiro uso baixa cerca de 100 MB. Mantenha a tela aberta.');
+ const note=el('small',lightWhisper?'Modo leve · Whisper Tiny. Cerca de 65 MB no primeiro uso. Mantenha a tela aberta.':'Processamento no aparelho. Cerca de 100 MB no primeiro uso.');
  const status=el('p','');status.setAttribute('role','status');
  const bar=el('progress');bar.max=100;bar.hidden=true;bar.setAttribute('aria-label','Progresso');
  const download=el('a','Baixar transcrição','action primary');download.hidden=true;
@@ -94,26 +121,20 @@ function transcribe(remote){
   if(error){status.textContent=error;bar.hidden=true;return}
   start.hidden=true;update('Transcrição pronta',100);prepare()
  }
- dialog.addEventListener('close',()=>{controller.abort();worker?.terminate();clear();body.replaceChildren();$('close').textContent='Fechar'},{once:true});
+ dialog.addEventListener('close',function cleanup(){if(dialog.open&&body.contains(form))return;dialog.removeEventListener('close',cleanup);controller.abort();worker?.terminate();clear();if(body.contains(form))body.replaceChildren();$('close').textContent='Fechar'});
  async function run(){
   if(busy)return;
   busy=true;start.disabled=true;choose.disabled=true;$('close').textContent='Cancelar';
   const {signal}=controller;
   try{
-   let blob=file;
-   if(remote){
-    update('Baixando vídeo do Drive…',2);
-    if(typeof fetchMedia16==='function')blob=await fetchMedia16(remote,Number.MAX_SAFE_INTEGER,signal,(n,total)=>update('Baixando vídeo · '+Math.round(n*100/total)+'%',5*n/total));else{
-    const headers=remote.resourceKey?{'X-Goog-Drive-Resource-Keys':remote.id+'/'+remote.resourceKey}:{};
-    const response=await req(API+'files/'+encodeURIComponent(remote.id)+'?alt=media&supportsAllDrives=true',{headers,signal});
-    blob=await response.blob()}
-   }
+   const blob=file||remote;
    update('Extraindo áudio…',5);
    const audio=await extractAudio(blob,update,signal);
    signal.throwIfAborted();
    if(!audio.some(x=>Math.abs(x)>.002))throw Error('Áudio silencioso. Escolha outro vídeo.');
    update('Iniciando Whisper…',20);
-   worker=new Worker('./whisper-worker.js',{type:'module'});
+   await new Promise(resolve=>setTimeout(resolve,250));signal.throwIfAborted();
+   worker=new Worker('./whisper-worker.js?v=2'+(lightWhisper?'&lite=1':''),{type:'module'});
    worker.onerror=()=>finish('Não foi possível iniciar o Whisper. Atualize o navegador e tente de novo.');
    worker.onmessage=({data})=>{
     if(data.error)return finish(data.error);

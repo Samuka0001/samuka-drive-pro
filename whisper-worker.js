@@ -2,13 +2,14 @@ import {pipeline,env} from './vendor/transformers.min.js';
 env.allowLocalModels=false;
 env.backends.onnx.wasm.numThreads=1;
 env.backends.onnx.wasm.wasmPaths=new URL('./vendor/',self.location.href).href;
+const lite=new URL(self.location.href).searchParams.has('lite');
 const rate=16000;
 const update=(text,value)=>postMessage({text,value});
 onmessage=async({data:audio})=>{
  try{
   const sizes=new Map();
-  const asr=await pipeline('automatic-speech-recognition','Xenova/whisper-base',{
-   dtype:'q8',device:'wasm',progress_callback:p=>{
+  const asr=await pipeline('automatic-speech-recognition',lite?'Xenova/whisper-tiny':'Xenova/whisper-base',{
+   session_options:{enableCpuMemArena:false,enableMemPattern:false},dtype:'q8',device:'wasm',progress_callback:p=>{
     if(p.status!=='progress')return;
     sizes.set(p.file,p.loaded);
     const mb=Math.round([...sizes.values()].reduce((x,y)=>x+y,0)/1e6);
