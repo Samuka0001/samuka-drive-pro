@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101011"><title>Transcrição · Samuka Drive Pro</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#101011;color:#f6f6f4;font:16px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:510px;padding:8vh 22px;margin:auto}header{display:flex;align-items:center;justify-content:space-between}h1{letter-spacing:-.05em;font-size:clamp(30px,7vw,42px);margin:30px 0 24px}small,label,footer{color:#bababc;font-size:14px}#trForm{display:grid;gap:13px}#trForm>*{margin:0;min-width:0;overflow-wrap:anywhere}button,select,.action{font:inherit;color:inherit;text-align:center;border:1px solid #424244;border-radius:14px;background:#222224;padding:15px;cursor:pointer;text-decoration:none}button,.action{font-weight:600}button:disabled{opacity:.38}button.primary,.action{color:#111;background:#f5f5f3}progress{width:100%;accent-color:white}label{margin-top:14px!important}#close{font-size:14px;background:none;padding:10px 14px}footer{border-top:1px solid #323234;padding-top:18px;margin-top:32px}footer a{color:inherit}#trForm p:empty{display:none}
+</style></head><body><main><header><strong>Samuka Drive Pro</strong><button id="close" hidden>Cancelar</button></header>
+<section id="modal"><h1>Transcrição</h1><div id="modalBody"></div></section>
+<footer>Se o navegador fechar, selecione o mesmo arquivo e toque em Transcrever para retomar.<p><a href="./samuka-v17-rc3.html?v=3">Abrir Drive Pro ↗</a></p></footer></main>
+<script>
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node}
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+function modal(){return $('modalBody')}
+$('close').onclick=()=>{$('modal').dispatchEvent(new Event('close'));$('close').hidden=true;transcribe()};
+</script><script src="./transcribe.js?v=3"></script><script>transcribe()</script></body></html>
