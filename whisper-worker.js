@@ -19,7 +19,7 @@ onmessage=async({data:{audio,offset}})=>{
   });
   const cues=[];
   postMessage({text:'Transcrevendo · '+Math.floor(offset/rate)+' s'});
-  const result=await asr(audio,{task:'transcribe',return_timestamps:true});
+  const result=await asr(audio,{language:'portuguese',task:'transcribe',return_timestamps:true});
   const chunks=result.chunks?.length?result.chunks:[{text:result.text,timestamp:[0,null]}];
   for(const {text,timestamp:[s,e]} of chunks){
    const start=Math.max(cues.at(-1)?.end||0,Math.round((offset/rate+(s??0))*1000));

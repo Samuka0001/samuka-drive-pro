@@ -99,7 +99,7 @@ async function extractAudio(blob,update,signal,consume){
 
 // Apenas o último trabalho interrompido. A chave é derivada de amostras do arquivo.
 async function resumable(blob){
- const key='drive.transcription.v3',empty={end:0,cues:[]};
+ const key='drive.transcription.v4.pt',empty={end:0,cues:[]};
  try{
   const samples=blob instanceof Blob?await Promise.all([0,.5,.95].map(async p=>{
    const a=Math.floor(blob.size*p);return new Uint8Array(await blob.slice(a,a+32768).arrayBuffer())
@@ -138,7 +138,7 @@ function transcribe(remote){
  const formats=el('select');formats.id='outputType';
  for(const [key,label] of Object.entries({srt:'SRT · CapCut',txt:'TXT · Texto completo',timed:'TXT · Com minutagem',vtt:'VTT · Legendas web',json:'JSON · Trechos e tempos'}))formats.add(new Option(label,key));
  const label=el('label','Formato de saída');label.htmlFor=formats.id;
- const note=el('small',lightWhisper?'Por trechos · Whisper Tiny. Cerca de 65 MB no primeiro uso. Mantenha a tela aberta.':'Processamento no aparelho. Cerca de 100 MB no primeiro uso.');
+ const note=el('small',lightWhisper?'Português · Por trechos · Whisper Tiny. Cerca de 65 MB no primeiro uso. Mantenha a tela aberta.':'Português · Processamento no aparelho. Cerca de 100 MB no primeiro uso.');
  const status=el('p','');
  const standalone=dialog.tagName==='SECTION';
  const marker='drive.tr.stage';
@@ -191,7 +191,7 @@ function transcribe(remote){
     if(audio.some(x=>Math.abs(x)>.002)){
      if(!worker){
       signal.throwIfAborted();
-      stage('inicialização do Whisper');worker=new Worker('./whisper-worker.js?v=3'+(lightWhisper?'&lite=1':''),{type:'module'});
+      stage('inicialização do Whisper');worker=new Worker('./whisper-worker.js?v=4'+(lightWhisper?'&lite=1':''),{type:'module'});
       update('Iniciando Whisper…',progress)
      }
      const batch=await new Promise((resolve,reject)=>{
