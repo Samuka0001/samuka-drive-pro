@@ -1,3 +1,4 @@
+const driveTranscriptionMinutes=30;
 if($('transcribe'))$('transcribe').onclick=()=>transcribe();
 
 function transcript(cues,format){
@@ -42,7 +43,9 @@ function driveAudioSource(f,StreamSource,signal){
 async function extractAudio(blob,update,signal,consume){
  const {Input,ALL_FORMATS,BlobSource,StreamSource,AudioBufferSink}=await import('./vendor/media.mjs');
  const input=new Input({formats:ALL_FORMATS,source:blob instanceof Blob?new BlobSource(blob,{maxCacheSize:2*1024*1024}):driveAudioSource(blob,StreamSource,signal)});
- const rate=16000,capacity=16*rate,limit='Escolha um vídeo de até 10 minutos.';
+ // Um segundo de tolerância para arredondamento do contêiner.
+ const maxSeconds=driveTranscriptionMinutes*60+1;
+ const rate=16000,capacity=16*rate,limit=`Escolha um vídeo de até ${driveTranscriptionMinutes} minutos.`;
  let pcm=new Float32Array(capacity),base=0,used=0,duration=0;
  async function flush(final){
   let n=used;
@@ -64,7 +67,7 @@ async function extractAudio(blob,update,signal,consume){
  async function append(buffer,timestamp){
   const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
   const start=Math.round(timestamp*rate),stop=Math.round((timestamp+buffer.duration)*rate);
-  if(stop>601*rate)throw Error(limit);
+  if(stop>maxSeconds*rate)throw Error(limit);
   while(base+used<stop){
    const end=Math.min(stop,base+capacity);
    for(let i=base+used;i<end;i++){
@@ -79,9 +82,9 @@ async function extractAudio(blob,update,signal,consume){
  try{
   const track=await input.getPrimaryAudioTrack();
   if(!track)throw Error('O vídeo não tem faixa de áudio.');
-  if(await input.computeDuration()>601)throw Error(limit);
+  if(await input.computeDuration()>maxSeconds)throw Error(limit);
   duration=await track.computeDuration();
-  if(!Number.isFinite(duration)||duration<=0||duration>601)throw Error(limit);
+  if(!Number.isFinite(duration)||duration<=0||duration>maxSeconds)throw Error(limit);
   if(await track.canDecode()){
    for await(const {buffer,timestamp} of new AudioBufferSink(track).buffers()){
     signal.throwIfAborted();await append(buffer,timestamp)
@@ -132,7 +135,7 @@ function transcribe(remote){
  let file,worker,url,cues,busy=false;
  const controller=new AbortController();
  const picker=el('input');picker.type='file';picker.accept='video/*,.mov,.mp4,.webm,.mkv';picker.hidden=true;
- const name=el('small',remote?.name||'Até 10 minutos');
+ const name=el('small',remote?.name||`Até ${driveTranscriptionMinutes} minutos`);
  const choose=btn('Escolher vídeo do aparelho',()=>picker.click());
  choose.hidden=!!remote;
  const formats=el('select');formats.id='outputType';
