@@ -1,0 +1,15 @@
+{
+  "id": "/samuka-drive-pro/novo.html",
+  "name": "Samuka Drive",
+  "short_name": "Samuka",
+  "lang": "pt-BR",
+  "start_url": "./novo.html",
+  "scope": "./novo.html",
+  "display": "standalone",
+  "background_color": "#120b08",
+  "theme_color": "#120b08",
+  "icons": [
+    {"src": "novo-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "novo-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
